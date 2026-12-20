@@ -1,0 +1,33 @@
+GRAND TERRACE   /   Local playtest 01
+
+Steam Deck
+In Desktop Mode, extract the entire .tar.gz into a folder under Home/Games.
+Keep the folder together. Right-click “Grand Terrace” inside it and choose
+Add to Steam. Alternatively use Games > Add a Non-Steam Game > Browse.
+Choose the Linux executable, leave Force compatibility tool OFF, and choose
+the Gamepad with Joystick Trackpad layout. Return to Gaming Mode and launch
+from Library > Non-Steam. Press a face button to wake the controller.
+If needed, enable “Is executable” under Properties > Permissions for
+Grand Terrace and chrome_crashpad_handler. Extract on the Deck to keep permissions.
+
+Windows
+Extract the entire zip and start Grand Terrace.exe. F11 toggles fullscreen.
+This is an unsigned development build.
+
+Setup
+D-pad selects and changes options. A starts. B opens exit.
+LB / RB change summer hole. X switches seasons. Y changes the summer ball.
+Menu opens controls and audio. For one Deck use solo or Hot-Seat.
+Simultaneous play needs one controller per player or additional touch input.
+
+Play
+Left stick aims. D-pad left/right fine tunes. Hold A to charge and
+release to shoot. Press B while charging to cancel. Tap A mid-roll to hop.
+X cycles powers before a shot and fires the selected power during a shot.
+Y toggles the course map. Menu pauses. A confirms, B returns.
+
+Mouse / keyboard
+Drag from the ball to aim or use A/D and hold Space. Tap Space to hop.
+E fires a power. Q cycles powers. V shows the map. R resets the hole.
+Esc opens the pause menu. Use arrows and Enter to navigate pause options.
+The offline fallback is resources/app/game.html in a WebGL 2 browser.

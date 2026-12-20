@@ -1,0 +1,1015 @@
+@import '@fontsource/fraunces/latin-600.css';
+@import '@fontsource/fraunces/latin-500.css';
+@import '@fontsource/dm-sans/latin-500.css';
+@import '@fontsource/dm-sans/latin-700.css';
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #172e47;
+  --fire: #ea5927;
+  --line: #172e4738;
+  --paper: #f8f4e9;
+  color: var(--ink);
+  font:
+    500 16px 'DM Sans',
+    sans-serif;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--sunwash);
+  z-index: 1;
+}
+main,
+footer,
+#hud,
+#scores,
+#notice,
+#actions {
+  z-index: 2;
+}
+body {
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--paper);
+  overflow: hidden;
+  user-select: none;
+  transition: background 0.6s;
+}
+canvas,
+#grain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#grain {
+  opacity: 0.041;
+  pointer-events: none;
+  z-index: 5;
+}
+button {
+  color: inherit;
+  font: 700 15px 'DM Sans';
+  cursor: pointer;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  height: 44px;
+  padding: 0 18px;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button:hover {
+  background: #ffffff80;
+  transform: translateY(-1px);
+}
+button:active {
+  transform: scale(0.97);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.circle {
+  width: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+i {
+  font-style: normal;
+}
+header,
+footer,
+main,
+#hud,
+#scores,
+#actions,
+#notice {
+  position: fixed;
+}
+header {
+  right: 3.3vw;
+  top: 4.5vh;
+  display: flex;
+  gap: 12px;
+  z-index: 2;
+}
+main {
+  width: clamp(290px, 24vw, 390px);
+  left: 7.3vw;
+  top: 49%;
+  transform: translateY(-50%);
+  font-size: min(1vw, 1.58vh);
+}
+#logo {
+  width: 6.4em;
+  height: auto;
+  margin-bottom: 1.55em;
+}
+h1,
+h2,
+h3 {
+  font-family: Fraunces, serif;
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+h1 {
+  font-size: min(7.7em, 122px);
+  line-height: 0.89;
+  letter-spacing: -0.077em;
+  margin: 0 0 0.45em -0.043em;
+  font-weight: 600;
+}
+label,
+small {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: block;
+}
+label {
+  margin: 0 0 0.66em 3px;
+}
+.row {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  padding: 3px;
+  margin-bottom: min(2.6vh, 27px);
+}
+.row button {
+  flex: 1;
+  padding: 0;
+  border: none;
+  height: clamp(32px, 4.7vh, 46px);
+  font-size: clamp(14px, 1.1vw, 17px);
+}
+.selected {
+  background: var(--ink) !important;
+  color: white;
+}
+.primary {
+  width: 100%;
+  background: var(--fire);
+  color: white;
+  height: clamp(48px, 7vh, 68px);
+  font-size: 19px;
+  border: none;
+  justify-content: space-between;
+  padding: 0 26px;
+}
+.primary:hover {
+  background: #d64a1a;
+}
+#start {
+  margin-top: 1.8em;
+}
+.primary svg {
+  width: 26px;
+  height: 26px;
+}
+footer {
+  bottom: 6%;
+  left: 66%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+}
+#course {
+  min-width: 215px;
+}
+small {
+  color: var(--fire);
+  margin-bottom: 6px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+small svg {
+  height: 16px;
+  width: 16px;
+}
+footer small {
+  justify-content: center;
+}
+h2 {
+  font-size: clamp(23px, 2vw, 34px);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+body:not(.playing) :is(#home, #reset, #hud, #scores, #actions),
+.playing :is(main, footer, #guide) {
+  display: none;
+}
+#hud {
+  top: 4.5vh;
+  left: 3.3vw;
+}
+#scores {
+  right: calc(3.3vw + 172px);
+  top: 4.5vh;
+  display: flex;
+  gap: 6px;
+}
+#scores span,
+#actions {
+  background: #fffaf0db;
+  box-shadow: 0 4px 18px #172e4712;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 32px;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+#scores span {
+  height: 44px;
+  border: 2px solid transparent;
+}
+#scores .turn {
+  border-color: var(--ink);
+}
+b.ball {
+  display: inline-block;
+  width: 19px;
+  height: 19px;
+  border-radius: 100%;
+  background: linear-gradient(45deg, var(--c) 37%, ivory 38% 62%, var(--c) 63%);
+  border: 1px solid #0002;
+}
+#actions {
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  white-space: nowrap;
+}
+#actions button {
+  border: 0;
+}
+#notice {
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  font: 500 25px Fraunces;
+  pointer-events: none;
+  background: var(--paper);
+  padding: 10px 24px;
+  border-radius: 30px;
+  text-align: center;
+}
+#notice:empty {
+  display: none;
+}
+dialog {
+  background: var(--paper);
+  border: none;
+  border-radius: 22px;
+  padding: 32px;
+  color: inherit;
+  width: min(420px, 95vw);
+  line-height: 1.5;
+}
+dialog::backdrop {
+  background: #13293e55;
+}
+dialog p {
+  margin: 20px auto;
+}
+dialog h2 {
+  white-space: normal;
+}
+dialog .primary {
+  margin-top: 24px;
+}
+@media (max-height: 710px) and (orientation: landscape) {
+  main {
+    font-size: 1.38vh;
+  }
+  #start {
+    margin-top: 1em;
+  }
+  .row {
+    margin-bottom: 1.6vh;
+  }
+  label {
+    margin-bottom: 4px;
+  }
+  footer {
+    bottom: 3%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #logo,
+  label {
+    display: none;
+  }
+  main {
+    width: 32vw;
+    left: 3vw;
+  }
+  .row button {
+    font-size: 12px;
+    height: 26px;
+  }
+  .primary {
+    height: 37px;
+    font-size: 15px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  button,
+  .circle {
+    height: 34px;
+  }
+  .circle {
+    width: 34px;
+  }
+  #actions {
+    bottom: 1vh;
+  }
+  #scores {
+    top: 16vh;
+    right: 2vw;
+  }
+  footer {
+    gap: 4px;
+  }
+}
+@media (orientation: portrait) {
+  main {
+    top: 3%;
+    left: 6%;
+    width: 88%;
+    transform: none;
+    font-size: 1.05vh;
+  }
+  #logo {
+    display: none;
+  }
+  h1 {
+    font-size: 5.7vh;
+  }
+  #options {
+    position: fixed;
+    bottom: 10vh;
+    left: 6%;
+    width: 88%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.4vh;
+  }
+  #options > div:first-child {
+    grid-column: span 2;
+  }
+  label {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+  .row {
+    margin: 0;
+  }
+  .row button {
+    font-size: clamp(10px, 2.7vw, 15px);
+    height: 4vh;
+  }
+  #start {
+    position: fixed;
+    bottom: 2.5vh;
+    width: 88%;
+    height: 6vh;
+    min-height: 36px;
+  }
+  footer {
+    left: 50%;
+    bottom: 34%;
+    gap: 10px;
+  }
+  h2 {
+    font-size: 20px;
+    white-space: normal;
+  }
+  small {
+    font-size: 10px;
+  }
+  header {
+    top: 3%;
+    gap: 5px;
+  }
+  header button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  #hud {
+    top: 11vh;
+    left: 5%;
+  }
+  #scores {
+    right: 4%;
+    top: 20vh;
+  }
+  #scores span {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  #actions {
+    gap: 0;
+  }
+  #actions button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #notice {
+    font-size: 18px;
+    top: 73%;
+    width: max-content;
+    max-width: 96%;
+  }
+}
+#meters div {
+  position: fixed;
+  transform: translate(-50%, 34px);
+  background: #fffaf0;
+  width: 88px;
+  height: 10px;
+  padding: 2px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+#meters i {
+  display: block;
+  height: 100%;
+  background: var(--fire);
+  border-radius: 20px;
+}
+#actions div {
+  display: flex;
+  align-items: center;
+  padding-left: 9px;
+}
+#actions div button {
+  padding: 0 10px;
+}
+@media (max-width: 540px) {
+  #actions div button {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  #actions div {
+    padding: 0;
+  }
+  #actions div b {
+    width: 13px;
+    height: 13px;
+  }
+}
+.padFocus {
+  outline: 2px solid var(--fire);
+  outline-offset: 4px;
+}
+@media (orientation: landscape) and (max-width: 980px) and (min-height: 541px) {
+  main {
+    left: 4%;
+    width: 30%;
+    font-size: 1.06vw;
+  }
+  .row button {
+    font-size: 12px;
+  }
+  footer {
+    gap: 10px;
+  }
+  #course {
+    min-width: 175px;
+  }
+}
+@media (orientation: landscape) and (max-width: 950px) {
+  #scores {
+    top: 12vh;
+    right: 2vw;
+  }
+  #scores span {
+    font-size: 12px;
+    padding: 4px 8px;
+    height: 32px;
+  }
+}
+@media (orientation: portrait) and (min-width: 560px) {
+  #options {
+    bottom: 9.5vh;
+  }
+  footer {
+    bottom: 33%;
+  }
+  h1 {
+    font-size: 6.4vh;
+  }
+}
+/* Cream controls sit above the shoreline, even on the deep blue sunset course. */
+body:not(.playing)::before {
+  background:
+    linear-gradient(
+      90deg,
+      #fff6e5fa,
+      #fff6e5ed 19%,
+      #fff6e5ce 26%,
+      transparent 39%
+    ),
+    var(--sunwash);
+}
+header button,
+footer,
+#hud,
+#actions,
+#scores span {
+  background: #fff9ecf5;
+  box-shadow: 0 4px 16px #132f4520;
+}
+header button:hover,
+footer button:hover {
+  background: white;
+}
+main {
+  left: 4.2vw;
+  width: clamp(264px, 23vw, 390px);
+}
+.row {
+  background: #fff9ecac;
+}
+footer,
+#hud {
+  padding: 10px 18px;
+  border-radius: 22px;
+}
+footer {
+  left: 64.5%;
+  bottom: 3%;
+  border-radius: 48px;
+  padding: 9px 12px;
+}
+#hud {
+  top: 2.7vh;
+  left: 2.4vw;
+}
+header,
+#scores {
+  top: 2.7vh;
+}
+#actions {
+  bottom: 2.2vh;
+}
+@media (orientation: landscape) and (max-width: 1050px) {
+  main {
+    width: 28vw;
+    left: 2.4vw;
+  }
+  .row button {
+    font-size: 12px;
+  }
+  body:not(.playing)::before {
+    background:
+      linear-gradient(90deg, #fff6e5fa, #fff6e5e3 25%, transparent 42%),
+      var(--sunwash);
+  }
+}
+@media (orientation: landscape) and (max-width: 950px) {
+  #scores {
+    top: 12vh;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #hud,
+  footer {
+    padding: 6px 11px;
+  }
+  small {
+    font-size: 10px;
+    margin-bottom: 1px;
+  }
+  #actions {
+    bottom: 1vh;
+  }
+  #scores {
+    top: 3vh;
+    right: calc(3.3vw + 136px);
+  }
+  #scores span {
+    font-size: 11px;
+    padding: 4px 5px;
+    height: 32px;
+  }
+}
+@media (orientation: portrait) {
+  body:not(.playing)::before {
+    background:
+      linear-gradient(
+        #fff6e5e8,
+        transparent 23%,
+        transparent 59%,
+        #fff6e5cf 77%,
+        #fff6e5f5
+      ),
+      var(--sunwash);
+  }
+  main {
+    left: 6%;
+    width: 88%;
+  }
+  header {
+    top: 2.5vh;
+  }
+  footer {
+    left: 50%;
+    bottom: 30%;
+    gap: 8px;
+    padding: 7px;
+  }
+  #course {
+    min-width: min(58vw, 230px);
+  }
+  #hud {
+    left: 4vw;
+    top: 2.5vh;
+    padding: 9px 14px;
+    max-width: calc(95vw - 158px);
+  }
+  #scores {
+    top: 14vh;
+    right: 4%;
+  }
+  #actions {
+    bottom: 4vh;
+  }
+  #scores span {
+    padding: 4px 6px;
+    height: 36px;
+  }
+  #options {
+    bottom: 10vh;
+  }
+  h1 {
+    font-size: min(6vh, 12vw);
+  }
+  .row {
+    background: #fffaf0db;
+  }
+}
+@media (orientation: portrait) and (max-width: 540px) {
+  #hud h2 {
+    font-size: clamp(15px, 4.55vw, 20px);
+  }
+  #scores {
+    top: max(15vh, 112px);
+    gap: 4px;
+  }
+  #scores span {
+    font-size: clamp(10px, 3vw, 13px);
+    padding: 3px 5px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  #scores b.ball {
+    width: 14px;
+    height: 14px;
+  }
+  #options {
+    gap: 1vh;
+  }
+  #course h2 {
+    font-size: clamp(16px, 4.5vw, 20px);
+  }
+  #actions {
+    max-width: 98vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 440px) {
+  #course {
+    min-width: 170px;
+  }
+  #course h2 {
+    font-size: 16px;
+  }
+  footer {
+    padding: 4px 8px;
+    bottom: 1.6vh;
+  }
+  #scores:has(span:nth-child(3)) {
+    top: 14vh;
+    right: 2vw;
+    gap: 3px;
+  }
+  #hud h2 {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  #options .row button {
+    font-size: 10px;
+  }
+  #start {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+}
+/* Wayfinding on the close, travelling view. */
+#map,
+#marker {
+  position: fixed;
+  z-index: 3;
+  background: #fff9ecf5;
+  box-shadow: 0 3px 14px #14374428;
+}
+#map {
+  left: 2.4vw;
+  bottom: calc(2.2vh + 6px);
+  padding: 0 16px;
+}
+#map[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#marker {
+  transform: translate(-50%, -50%);
+  padding: 0 8px;
+  height: 34px;
+  min-width: 60px;
+  font-size: 12px;
+  gap: 3px;
+  white-space: nowrap;
+  border: 0;
+}
+#marker svg {
+  width: 15px;
+  color: var(--fire);
+}
+#marker::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-top: 3px solid var(--fire);
+  border-right: 3px solid var(--fire);
+  transform: rotate(var(--turn)) translateX(40px) rotate(45deg);
+  filter: drop-shadow(0 1px 2px #fff);
+}
+body:not(.playing) :is(#map, #marker),
+#marker[hidden] {
+  display: none;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  #map {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    bottom: 2vh;
+  }
+  #map span {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  #map {
+    bottom: auto;
+    top: max(15vh, 112px);
+    left: 4vw;
+    height: 36px;
+    width: 36px;
+    padding: 0;
+  }
+  #map span {
+    display: none;
+  }
+  #map svg {
+    width: 18px;
+  }
+  #scores {
+    top: max(15vh, 112px);
+  }
+  #scores:has(span:nth-child(4)) {
+    max-width: calc(92vw - 42px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+#ballPicker {
+  padding: 0 12px;
+  height: 32px;
+  font-size: 13px;
+  background: #e9e5d9;
+  margin: 5px auto 0;
+  gap: 7px;
+  border: 0;
+}
+#ballPicker:hover {
+  background: #ffdfb6;
+}
+#ballPicker[hidden] {
+  display: none;
+}
+#ballPicker svg {
+  width: 15px;
+  height: 15px;
+}
+#ballPicker i {
+  height: 19px;
+  width: 19px;
+  border-radius: 100%;
+  box-shadow: inset -2px -3px 4px #172e473b;
+  background: linear-gradient(45deg, #163556 37%, ivory 38% 62%, #163556 63%);
+}
+#ballPicker[data-kind='beach'] i {
+  background:
+    radial-gradient(circle at 42% 34%, ivory 0 10%, transparent 11%),
+    conic-gradient(
+      from 25deg at 42% 34%,
+      #ec4b24 0 13%,
+      ivory 13% 25%,
+      #164376 25% 38%,
+      ivory 38% 50%,
+      #ffb42c 50% 63%,
+      ivory 63% 75%,
+      #ec4b24 75% 88%,
+      ivory 88%
+    );
+}
+#ballPicker[data-kind='brass'] i {
+  background: linear-gradient(
+    45deg,
+    #b96314,
+    #ffce77 38%,
+    #253448 39% 55%,
+    #ffecaa 56%,
+    #d89f3e
+  );
+}
+.ball-trait {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: #36746e;
+}
+@media (orientation: portrait) {
+  #ballPicker {
+    font-size: 11px;
+    height: 29px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  footer {
+    bottom: 28%;
+  }
+  .ball-trait {
+    font-size: 10px;
+  }
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  #ballPicker {
+    font-size: 11px;
+    height: 25px;
+    margin-top: 2px;
+  }
+  .ball-trait {
+    font-size: 10px;
+  }
+}
+.playing #season,
+.winter #prev,
+.winter #next {
+  display: none;
+}
+.winter {
+  --ink: #122f55;
+  --fire: #cd3728;
+}
+.winter #ballPicker {
+  cursor: default;
+  opacity: 1;
+  color: var(--ink);
+  background: #dce7f1;
+}
+.winter #ballPicker i {
+  background: linear-gradient(45deg, white 37%, #163556 38% 62%, white 63%);
+}
+@media (orientation: landscape) {
+  body.winter:not(.playing)::before {
+    background:
+      linear-gradient(
+        90deg,
+        #f6f7fdfa,
+        #f6f7fded 19%,
+        #f6f7fdce 26%,
+        transparent 40%
+      ),
+      var(--sunwash);
+  }
+}
+@media (orientation: portrait) {
+  #guide span {
+    display: none;
+  }
+  #guide {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (orientation: portrait) {
+  #season {
+    padding: 0 10px;
+    gap: 4px;
+  }
+  #season,
+  #guide,
+  #sound {
+    height: 36px;
+  }
+  #sound {
+    width: 36px;
+  }
+  h1 {
+    font-size: min(5.7vh, 10.5vw);
+  }
+}
+@media (orientation: portrait) and (max-width: 355px) {
+  #season span {
+    display: none;
+  }
+}
+.winter footer {
+  padding-inline: 19px;
+}
+.winter #ballPicker:hover {
+  transform: none;
+}
+#padGuide {
+  font-size: clamp(13px, 1.08vw, 17px);
+  text-align: center;
+  margin-top: 1.15em;
+  font-weight: 500;
+}
+#padGuide b {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 50%;
+}
+dialog.pause {
+  width: min(440px, 92vw);
+  max-height: 94vh;
+  padding: 24px 32px;
+}
+dialog.pause p {
+  margin: 14px 0;
+  font-size: 16px;
+}
+dialog.pause button {
+  width: 100%;
+  margin-top: 7px;
+}
+dialog.pause button:focus,
+dialog.pause button:hover {
+  background: var(--ink);
+  color: var(--paper);
+  outline: 2px solid var(--fire);
+  outline-offset: 1px;
+}
+.desktop #hud small,
+.desktop label,
+.desktop footer small {
+  font-size: max(13px, 1vw);
+}
+.desktop #hud .ball-trait {
+  font-size: max(14px, 1vw);
+}
+.desktop:not(.playing) #guide {
+  display: flex;
+}
+@media (max-height: 640px), (orientation: portrait) {
+  #padGuide {
+    display: none;
+  }
+}

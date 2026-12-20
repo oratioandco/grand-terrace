@@ -1,0 +1,37 @@
+{
+  "name": "grand-terrace",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test --test-isolation=none test/toy.test.js",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "browser": "node test/browser.mjs",
+    "preview": "vite preview",
+    "offline": "npm run build && node offline.mjs",
+    "test-offline": "node test/offline.mjs",
+    "pages": "npm run offline",
+    "deck": "npm run offline && node desktop/package.mjs linux",
+    "windows": "npm run offline && node desktop/package.mjs win32",
+    "test-desktop": "node test/desktop.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@types/three": "^0.187.0",
+    "playwright": "^1.66.1",
+    "three": "^0.187.0",
+    "typescript": "5.9",
+    "vite": "^8.4.4"
+  },
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "prettier": "^3.10.3",
+    "tar": "8.1.10"
+  },
+  "private": true
+}

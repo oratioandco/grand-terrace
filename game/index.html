@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <link rel="icon" href="data:," />
+    <title>Grand Terrace · Resort Golf</title>
+  </head>
+  <body>
+    <div
+      id="startup"
+      role="status"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #edeae2;
+        color: #172e47;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        padding: 2rem;
+      "
+    >
+      <h2>Grand Terrace</h2>
+      <p>Loading the course…</p>
+      <a href="" hidden>Try again</a>
+      <noscript>Enable JavaScript to play Grand Terrace.</noscript>
+    </div>
+    <canvas id="scene"></canvas>
+    <script>
+      ;(() => {
+        const status = document.getElementById('startup')
+        function explain(reason) {
+          if (!status.isConnected || !status.querySelector('a').hidden) return
+          status.querySelector('p').textContent = reason
+          status.querySelector('a').hidden = false
+        }
+        document
+          .getElementById('scene')
+          .addEventListener('webglcontextcreationerror', () =>
+            explain(
+              'The game needs WebGL 2. Open it in Safari or Chrome with hardware acceleration enabled.',
+            ),
+          )
+        if (typeof WebAssembly === 'undefined')
+          explain('Enable WebAssembly in your browser to run the game physics.')
+        const failed = () =>
+          explain(
+            'The course could not start. Reload the page or open it in a current version of Safari or Chrome.',
+          )
+        window.addEventListener('error', failed)
+        window.addEventListener('unhandledrejection', failed)
+        setTimeout(failed, 30000)
+      })()
+    </script>
+    <div id="grain"></div>
+    <header>
+      <button id="season"></button>
+      <button id="sound" class="circle" aria-label="Toggle audio"></button
+      ><button id="guide" aria-label="How to play"><i data-i="help"></i><span>How to play</span></button
+      ><button id="reset" class="circle" aria-label="Restart hole">
+        <i data-i="reset"></i></button
+      ><button id="home" class="circle" aria-label="Main menu">
+        <i data-i="menu"></i>
+      </button>
+    </header>
+    <main>
+      <svg id="logo" viewBox="0 0 94 58">
+        <g stroke="#ed602e" stroke-width="2.6" id="rays"></g>
+        <path fill="#ed602e" d="M25 36a22 22 0 0 1 44 0Z" />
+        <g stroke="currentColor" fill="none" stroke-width="3">
+          <path
+            id="wave"
+            d="M3 42q5.5 -4 11 0t11 0t11 0t11 0t11 0t11 0t11 0t11 0"
+          />
+          <use href="#wave" y="7" />
+        </g>
+      </svg>
+      <h1>Grand<br />Terrace</h1>
+      <section id="options"></section>
+      <button class="primary" id="start">
+        Start round <i data-i="arrow"></i>
+      </button>
+    </main>
+    <footer>
+      <button id="prev" class="circle" aria-label="Previous hole">
+        <i data-i="left"></i>
+      </button>
+      <div>
+        <div id="course"></div>
+        <button id="ballPicker" title="Change the ball for this hole"></button>
+      </div>
+      <button id="next" class="circle" aria-label="Next hole">
+        <i data-i="right"></i>
+      </button>
+    </footer>
+    <aside id="hud"></aside>
+    <div id="scores"></div>
+    <button id="map" title="Switch view (V)"></button>
+    <button id="marker" hidden aria-label="Show full course"></button>
+    <div id="actions"></div>
+    <div id="notice"></div>
+    <dialog id="modal"></dialog>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

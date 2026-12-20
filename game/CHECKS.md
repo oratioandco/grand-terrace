@@ -1,0 +1,43 @@
+# Prototype verification
+
+## Visuals
+
+Rendered Morning Poolside, High-Noon Cabana Terrace and Golden Botanical Court in offline Chromium. Checked fixed orthographic framing, edge-to-edge beach and water coverage, soft directional lighting and baked contact shadows, directional shadow color, scalloped parasols, cabana stripes, palms, ball stripes and the 4.1% paper overlay. The mid-hop capture shows a smaller, feathered contact shadow centered below the ball. The four source images were unavailable, so these checks use the written art direction.
+
+## Automated checks
+
+| Area | Verification |
+| --- | --- |
+| Build | Strict TypeScript and Vite production build. Standalone page initialized the Rapier WASM module and rendered with network disabled. |
+| Aiming | The simulated trajectory matches sampled positions after a bank. Chromium tested pointer cancellation, release, keyboard charging and restart. |
+| Hop | Verified single use, vertical clearance, ground height sampling, canopy refresh and a two-parasol tee-to-cup route. |
+| Powers | Checked Pop impulse on a jack, immediate Anchor stop, and Floatie protection followed by water reset. The visual effects use an expanding ring, a gold stop cue and a coral flotation ring. |
+| Courses | Checked raft travel, portal speed and direction, canopy impulse, switch timing, bridge orientation, wind acceleration and cup speed threshold. |
+| Pacing | At 120 Hz a splash resets after 54 ticks. A stopped shot advances turns after 30 rest ticks. |
+| Rules | Simulated all three holes with four players for each mode and turn style. Separate cases exercise one-, two- and three-player play. Checked ball momentum transfer, stroke caps and Bocce scoring. |
+| Audio | Tested mute and unmute on the running page. Rendered 18 individual sound events through Chromium OfflineAudioContext and checked peak signal levels. |
+
+Run `npm test` for 38 simulation and camera cases. See README for the online and offline Chromium checks. Browser tests used headless Chromium and software WebGL. Physical gamepads, simultaneous human play, native Apple platforms and Steam Deck hardware remain untested.
+
+
+## Expanded courses
+
+All three 26 by 12 courses were checked in Chromium. A 390 × 844 phone viewport was used for the map toggle, drag, launch, hop and camera tracking. The 1280 × 800 view was checked in follow and overview modes. Mathematical camera checks cover 390 × 844, 844 × 390, 1280 × 800 and 1024 × 768 with widely separated balls.
+
+Three scripted routes in test/toy.test.js beat par on the expanded courses. Morning Poolside reaches the far lane using Anchor. High-Noon Cabana Terrace chains two parasols, then hops to the last canopy. Golden Botanical Court uses the switch, bridge and tile causeway. Four-player rule tests run on the expanded holes. Individual physics fixtures retain the original layout for regression checks.
+
+## Themed Mini-Golf balls
+
+The first, second and third scripted routes now use the default beach, golf and brass balls respectively. The simulation tests include a beach-ball pool stop followed by a Gust shot back to shore, the classic 54-tick water rescue, relative wind response, four beach balls on every tee, and the original Bocce jack. The browser check cycles the course-specific selector, verifies the beach ball's third power, and captures the ball floating with a single stroke on the scoreboard.
+
+## Alpine Lodge winter special
+
+Verified the winter menu, opening aim and course overview in Chromium at desktop and portrait phone sizes. The offline test switches seasons, launches a snowball, checks that the radius indicator reaches 181% and then 61%, restarts the hole and returns to summer. The audio checks include snow impact, packing and melting.
+
+Simulation tests verify floor contact, size limits, preview isolation, no size change at rest or during a hop, size-dependent hop strength and momentum transfer, gate clearance, a two-shot finish, independent sizes for four players in either turn style and an unchanged Bocce jack.
+
+## Desktop playtest 01
+
+A clean Linux x64 build ran all 38 tests, produced both desktop packages and reproduced the Linux tarball byte for byte. Checked both archive digests, the Windows zip integrity and its embedded HTML against the standalone game. Extracted the Linux archive and launched its bundled executable in a 1280 × 800 virtual display using software WebGL. The window reported 1279 × 799 CSS pixels. Captured the setup, tee, pause and winter screens. Simulated Gamepad API input exercised player selection, cancel, power selection, overview, charge, release, hop, pause, restart, return to menu, winter selection and controller exit.
+
+The Windows package has not been run on Windows. The clean setup was rehearsed on Linux. Physical devices, physical controllers, Steam Input, Proton, suspend/resume, hardware performance and the Deck compatibility review remain open. See [the hardware test card](../PLAYTEST.md).
