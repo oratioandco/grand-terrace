@@ -22,3 +22,6 @@ npm run deck
 This produces `game/release/Grand-Terrace-SteamDeck.tar.gz` and a matching SHA-256 file. Windows can produce the Linux archive directly. Use `npm run windows` for the Windows zip. Run `npm run dev` for live editing. See the [developer guide](game/README.md) and [verification notes](game/CHECKS.md).
 
 The original HTML in the repository root and both published versions on the gh-pages branch are kept separate from desktop development. Building locally does not deploy anything.
+
+## Studio factory
+Agent guide: [AGENTS.md](AGENTS.md). [Factory rules](docs/factory/FACTORY.md), [product](docs/product/PRODUCT.md), [go to market](docs/product/GTM.md). Check: `./scripts/check.sh` after `cd game && npm ci` with Node.js 24.
