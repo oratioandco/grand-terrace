@@ -32,6 +32,15 @@ Two routes. Both need an App Store Connect app record and bundle ID, which only 
 
 Recommendation: A for the holidays, B continues in parallel, judged on 28 Dec.
 
+Decided by Tobias on PR #6 (23 Dec): route A, web for now because it is playable. The goal stays Unity parity with web within a day or two.
+
+### Unity parity checklist (from the memory priorities, not yet measured)
+1. Controller-only round from menu to rematch with no teleporting, score edits or forced rest.
+2. Visual parity with `game/engine/pool.ts`, `view.ts`, `framing.ts`.
+3. Hole overview at course start, player colours, simultaneous play.
+4. Smoke report back to 89/89 after the cfe9a32 regression (unverified).
+Parity is judged by side-by-side screenshots of the same hole, not by the smoke count.
+
 ## Domain critique (hypotheses, untested)
 - Game design: a family rematch depends on a first shot a child understands and a visible shortcut by hole 2. Nothing measured yet, since PLAYTEST.md has no recorded session.
 - Controller accessibility: touch plus gamepad on one screen is the first thing A would test. Menus must be fully controller-usable, still listed as a wishlist item.
