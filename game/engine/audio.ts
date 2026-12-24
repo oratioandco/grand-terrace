@@ -99,6 +99,17 @@ export function play(name: string, v = 0) {
         note(f, f, 0.98, 0.12, i * 0.06 + 0.1),
       )
       break
+    case 'flat':
+      hush(2600, 0.3, 0.55)
+      note(430, 110, 0.5, 0.12)
+      break
+    case 'helium':
+      hush(3200, 0.12, 0.35)
+      note(440, 1180, 0.42, 0.13)
+      break
+    case 'step':
+      note(300, 190, 0.07, Math.min(0.16, 0.05 + v * 0.01))
+      break
     case 'anchor':
       note(215, 60, 0.29, 0.31)
       break

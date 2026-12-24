@@ -17,7 +17,7 @@ Rendered Morning Poolside, High-Noon Cabana Terrace and Golden Botanical Court i
 | Rules | Simulated all three holes with four players for each mode and turn style. Separate cases exercise one-, two- and three-player play. Checked ball momentum transfer, stroke caps and Bocce scoring. |
 | Audio | Tested mute and unmute on the running page. Rendered 18 individual sound events through Chromium OfflineAudioContext and checked peak signal levels. |
 
-Run `npm test` for 38 simulation and camera cases. See README for the online and offline Chromium checks. Browser tests used headless Chromium and software WebGL. Physical gamepads, simultaneous human play, native Apple platforms and Steam Deck hardware remain untested.
+Run `npm test` for the simulation and camera cases. See README for the online and offline Chromium checks. Browser tests used headless Chromium and software WebGL. Physical gamepads, simultaneous human play, native Apple platforms and Steam Deck hardware remain untested.
 
 
 ## Expanded courses
@@ -41,3 +41,18 @@ Simulation tests verify floor contact, size limits, preview isolation, no size c
 A clean Linux x64 build ran all 38 tests, produced both desktop packages and reproduced the Linux tarball byte for byte. Checked both archive digests, the Windows zip integrity and its embedded HTML against the standalone game. Extracted the Linux archive and launched its bundled executable in a 1280 × 800 virtual display using software WebGL. The window reported 1279 × 799 CSS pixels. Captured the setup, tee, pause and winter screens. Simulated Gamepad API input exercised player selection, cancel, power selection, overview, charge, release, hop, pause, restart, return to menu, winter selection and controller exit.
 
 The Windows package has not been run on Windows. The clean setup was rehearsed on Linux. Physical devices, physical controllers, Steam Input, Proton, suspend/resume, hardware performance and the Deck compatibility review remain open. See [the hardware test card](../PLAYTEST.md).
+
+## Creative obstacles (issue 3)
+
+Measured, on the Acer in software WebGL. No physical controller, Deck or TV was used and nobody but bots has played it.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Raft top speed | 1.98 m/s, no wake | 0.69 m/s, wake and slow bob |
+| Hole 1, bots (par 4) | 1.17 strokes, 12/12 holed | 2.25 strokes, 24/24 holed |
+| Hole 2, bots (par 4) | 3.67 strokes, 12/12 holed | 4.04 strokes, 24/24 holed |
+| Hole 3, bots (par 5) | 4.39 strokes, 28/28 holed | 4.61 strokes, 27/28 holed |
+
+The simulation tests drop a ball on a grid of about 350 points on every course and require that it settles within 20 seconds and can leave again. Parapets on the stepped bridge were tried and removed: with them bots holed only 23 of 28.
+
+The aim preview costs about 1 ms more per calculation on the Acer (2.1–3.2 ms before, 3.7–3.8 ms after, four balls). Check the frame rate on the Deck.
