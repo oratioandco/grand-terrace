@@ -701,11 +701,14 @@ export class Toy {
     })
   }
   preview(b: Ball, a: number, p: number) {
-    // Avoid re-running 144 ticks every idle render. Moving platforms and
-    // other shots still refresh the line, while a drag updates immediately.
+    // Avoid re-running 144 ticks every idle render. Moving platforms,
+    // guests and other shots still refresh the line, while a drag updates immediately.
     const live =
       this.obs.some(
-        (o) => o.type === 'moving_raft' || o.type === 'rotating_bridge',
+        (o) =>
+          o.type === 'moving_raft' ||
+          o.type === 'rotating_bridge' ||
+          o.type === 'guest',
       ) || this.balls.some((o) => !o.out && o.rest < 0.25)
     const key = [
       a,
@@ -714,6 +717,8 @@ export class Toy {
       b.y,
       b.z,
       b.radius,
+      b.fill,
+      b.fillShots,
       this.balls.length,
       live ? Math.floor(this.time * 12) : 0,
     ].join('/')

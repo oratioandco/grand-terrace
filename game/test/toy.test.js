@@ -681,3 +681,33 @@ test('the terrace stairs can be climbed from the deck', () => {
   assert.ok(top > 1.85, 'reached ' + top)
   sim.dispose()
 })
+test('the aim line keeps up with a walking guest while the aim stays still', () => {
+  const sim = new Toy(expanded[1])
+  const guest = sim.obs.find((o) => o.type === 'guest' && !o.swim)
+  const b = ball([15, 0.22, 4.4], 0)
+  b.rest = 1
+  sim.balls.push(b)
+  const aim = -Math.PI / 2
+  const lengths = new Set()
+  for (let t = 0; t < 120 * 12; t++) {
+    sim.advance()
+    if (t % 10) continue
+    // What the player sees, asked for on every frame with an unchanged aim.
+    const shown = sim.preview(b, aim, 0.45)
+    if (t % 120) continue
+    const fresh = new Toy(expanded[1])
+    fresh.obs = structuredClone(sim.obs)
+    fresh.time = sim.time
+    fresh.balls = sim.balls.map((o) => ({ ...o }))
+    const truth = fresh.preview(fresh.balls[0], aim, 0.45)
+    fresh.dispose()
+    assert.equal(shown.length, truth.length, 'stale line at ' + sim.time)
+    shown.forEach((p, i) =>
+      p.forEach((v, k) => assert.ok(Math.abs(v - truth[i][k]) < 0.05)),
+    )
+    lengths.add(shown.at(-1)[2].toFixed(1))
+  }
+  assert.ok(guest.way !== undefined)
+  assert.ok(lengths.size > 1, 'the guest crossed the line at some point')
+  sim.dispose()
+})
