@@ -1,6 +1,6 @@
 # Characters and objects: ActionMesh V2? (issue #4)
 
-**Verdict: no, not for anything that ships.** Fine for private throwaway experiments only.
+**Verdict: no.** Do not use it, or anything it outputs, for Grand Terrace, even as a prototype or placeholder: the licence allows noncommercial research only, and this is a game we plan to sell. Output that slipped into a prototype could end up in the release.
 
 ## Why
 - **Licence blocks it (verified 2026-12-24).** ActionMeshV2 is under the *FAIR Noncommercial Research License v1* ([LICENSE.txt](https://huggingface.co/facebook/ActionMeshV2/blob/main/LICENSE.txt)). Section 1.b.i: you may not use the models "or any outputs or results" in connection with commercial uses. Grand Terrace plans Steam (STEAM.md), so every mesh it produced would be unusable in the release. The licence also survives into derivative works.
