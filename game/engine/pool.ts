@@ -48,6 +48,17 @@ export function reflectArchitecture(
   return { target, transform }
 }
 
+// Anything moving through the water: where it is, its velocity and half size.
+export type Wake = {
+  x: number
+  z: number
+  vx: number
+  vz: number
+  w: number
+  d: number
+}
+const maxWakes = 3
+
 export function pool(
   world: T.Group,
   index: number,
@@ -141,7 +152,11 @@ export function pool(
       stepMat,
     )
   }
+  const wakes = Array.from({ length: maxWakes }, () => new T.Vector4())
+  const wakeSizes = Array.from({ length: maxWakes }, () => new T.Vector3())
   const uniforms = {
+    wakes: { value: wakes },
+    wakeSizes: { value: wakeSizes },
     field: { value: noise },
     seconds: time,
     tint: { value: new T.Color(water).lerp(new T.Color(colors[2]), 0.62) },
@@ -157,10 +172,12 @@ export function pool(
     vertexShader: `
       varying vec2 patchUV;
       varying vec2 mirrorUV;
+      varying vec2 deck;
       uniform mat4 projection;
       void main(){
         patchUV=uv;
         vec4 pt=modelMatrix*vec4(position,1.);
+        deck=pt.xz;
         mirrorUV=(projection*pt).xy*.5+.5;
         gl_Position=projectionMatrix*viewMatrix*pt;
       }`,
@@ -173,6 +190,26 @@ export function pool(
       uniform vec2 extent;
       uniform float seconds;
       uniform vec3 tint,glint;
+      varying vec2 deck;
+      uniform vec4 wakes[${maxWakes}];
+      uniform vec3 wakeSizes[${maxWakes}];
+      // Rings spread from the hull and trail behind it. x: height, y: crest.
+      vec2 wake(vec4 body,vec3 size){
+        vec2 d=deck-body.xy;
+        float pace=length(body.zw);
+        vec2 way=body.zw/max(pace,.001);
+        float along=dot(d,way);
+        vec2 q=abs(d)-size.xy;
+        float hull=length(max(q,0.))+min(max(q.x,q.y),0.);
+        float astern=smoothstep(.6,-1.,along/max(size.x,.3));
+        float reach=mix(2.5,.9,astern*min(pace*1.6,1.));
+        float power=(.3+min(pace,1.)*(.35+.75*astern))*size.z;
+        float fall=exp(-max(hull,0.)*reach)*smoothstep(-.12,.03,hull);
+        float bend=fieldAt(deck*1.6+seconds*.3).r*1.3;
+        float ring=sin(hull*10.5-seconds*4.2+bend);
+        float lap=1.-smoothstep(.0,.11+.03*ring,abs(hull-.04));
+        return vec2(ring*fall,smoothstep(.45,.95,ring)*fall+.75*lap)*power;
+      }
       void main(){
         vec2 p=patchUV*extent;
         float t=seconds*.73;
@@ -180,16 +217,21 @@ export function pool(
         vec2 swell=fieldAt(q*vec2(1.7,4.1)+vec2(.2,-.55)*t).rg;
         vec2 crest=fieldAt(q*vec2(3.7,10.)+swell*.85+vec2(.8,1.2)*t).ba;
         vec2 slope=swell*.65+crest*.35-.5;
+        vec2 stir=vec2(0.);
+        for(int i=0;i<${maxWakes};i++)
+          if(wakeSizes[i].z>0.) stir+=wake(wakes[i],wakeSizes[i]);
+        slope+=stir.x*.3;
         vec4 reflection=texture2D(mirror,mirrorUV+slope*vec2(.009,.041));
         float fresnel=clamp(.37+slope.y*.46,.2,.75);
         vec3 color=mix(tint,reflection.rgb,fresnel*reflection.a);
         float highlight=smoothstep(.34,.51,slope.y+.16*sin(q.y*13.+t+swell.x*5.));
         float wash=fractal(p*.49+vec2(t*.06,0.));
         color+=glint*(highlight*.81+.09*wash+.07*slope.x);
+        color+=glint*min(stir.y,1.)*.72;
         vec2 edge=min(p,extent-p);
         float rim=1.-smoothstep(.0,.06,min(edge.x,edge.y));
         color+=glint*.35*rim;
-        gl_FragColor=vec4(color,.32+.14*reflection.a+.44*highlight+.12*rim);
+        gl_FragColor=vec4(color,.32+.14*reflection.a+.44*highlight+.12*rim+.5*min(stir.y,1.));
         #include <colorspace_fragment>
       }`,
   })
@@ -213,6 +255,13 @@ export function pool(
     },
     update(t: number) {
       time.value = t
+    },
+    stir(bodies: Wake[]) {
+      for (let i = 0; i < maxWakes; i++) {
+        const b = bodies[i]
+        wakeSizes[i].set(b?.w ?? 0, b?.d ?? 0, b ? 1 : 0)
+        if (b) wakes[i].set(b.x, b.z, b.vx, b.vz)
+      }
     },
     dispose() {
       reflection?.target.dispose()

@@ -18,13 +18,30 @@ export type Device = {
   | { type: 'bouncing_parasol'; radius: number }
   | { type: 'wind_zone'; force: [number, number] }
   | { type: 'floor_switch' }
+  | { type: 'agave' | 'balloon_cart' }
+  | {
+      // Guests walk or swim between pos and to, and turn back rather than
+      // push a ball that is waiting for its next stroke.
+      type: 'guest'
+      to: [number, number]
+      speed: number
+      swim?: boolean
+      look?: number
+      from?: Point
+      way?: 1 | -1
+    }
 )
+// [x, baseY, z, radius, height] or [x, baseY, z, width, height, depth]
+export type SolidSpec =
+  | [number, number, number, number, number]
+  | [number, number, number, number, number, number]
 type Terrace = {
   width: number
   cupPosition: Point
   blocks: [Surface, ...Wall][]
   obstacles: Device[]
   decor: [string, ...Point, number?][]
+  solids?: SolidSpec[]
 }
 export type Hole = {
   winter?: boolean
@@ -42,6 +59,7 @@ export type Hole = {
   walls: Wall[]
   obstacles: Device[]
   decor: [string, ...Point, number?][]
+  solids?: SolidSpec[]
 }
 export function hydrate(definitions: unknown): Hole[] {
   if (!Array.isArray(definitions)) throw Error('Expected an array of courses')
@@ -66,7 +84,13 @@ export function hydrate(definitions: unknown): Hole[] {
       if (
         !validPoint(o.pos) ||
         (o.type === 'cabana_portal' &&
-          h.obstacles[o.pair]?.type !== 'cabana_portal')
+          h.obstacles[o.pair]?.type !== 'cabana_portal') ||
+        (o.type === 'guest' &&
+          !(
+            o.speed > 0 &&
+            o.to.every(Number.isFinite) &&
+            Math.hypot(o.to[0] - o.pos[0], o.to[1] - o.pos[2]) > 1
+          ))
       )
         throw Error('Invalid obstacle in ' + h.name)
     }
@@ -95,6 +119,7 @@ function extend(h: Hole): Hole {
       ...wing.decor,
     ],
     obstacles: [...h.obstacles, ...wing.obstacles],
+    solids: [...(h.solids ?? []), ...(wing.solids ?? [])],
   }
 }
 
