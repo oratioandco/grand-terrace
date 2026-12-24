@@ -10,12 +10,12 @@
 - **Not the bottleneck.** The open product question is controller play, framing and rematches, not asset supply.
 
 ## Better routes if we want generated 3D
-1. Keep the procedural guests (native/ResortGuests, LivingPrint). They are deterministic and rights-clean.
+1. Keep the code-built guests that exist in this repo: `game/engine/guests.ts` (flat-colour figures from a `looks` table, clothing kept off the four player colours). They are our own work and carry no third-party licence. A Unity port would have to rebuild them; nothing for that is in this repo yet (NATIVE.md is only a plan).
 2. For hand-made or generated props: a commercially licensed image-to-3D service, with its terms read first, then a standard rig and a few shared animation clips. Needs owner approval for any spend.
 3. Re-check ActionMesh only if Meta publishes a commercial licence.
 
 ## Next falsifiable question
-Do first-time family players recognise each guest by silhouette and colour at sofa distance (about 3 m, 1080p TV) in under 2 seconds? If yes, procedural guests are enough and no new pipeline is needed. Not tested yet; needs the hardware playtest in PLAYTEST.md.
+Do first-time family players recognise each guest by silhouette and colour at sofa distance (about 3 m, 1080p TV) in under 2 seconds? If yes, the code-built guests are enough and no new pipeline is needed. Not tested yet; needs the hardware playtest in PLAYTEST.md.
 
 ## GTM
 Using noncommercial-licensed output in a Steam build is a clear rights risk. Any future generated asset needs a recorded licence next to it.
