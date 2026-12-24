@@ -27,6 +27,13 @@ In summer Mini-Golf, tap the ball name underneath the course title or press the 
 
 Each definition in holes.json supplies ballType. The profile values are in engine/balls.ts. Simulation and previews use the same collider size, gravity scale, surface damping and wind response. A floating ball rests partly submerged. A small visual bob is independent of resting detection so a turn can finish on the water.
 
+## Obstacles and guests
+
+- Palms, planters, loungers, umbrella poles, pool ladders and lifebuoys are solid. Collision comes from the same decor list that is drawn (engine/props.ts); scenery built in view.ts is listed under `solids`. A ball that ends up on top of something rolls back towards the last good spot on the deck.
+- A red-tipped agave punctures a beach ball: slow, low, barely hops. The balloon cart fills it with helium: a sky-high hop. Both last for that shot and the next one. Other balls just bounce off. Values are in `fills` in engine/balls.ts.
+- Guests (`"type": "guest"`, with `to`, `speed` and optional `swim`) walk or swim between two points. They are solid, but turn round before they reach a resting ball, so they never move a ball that waits for its next stroke.
+- Steps are plain `stone` blocks at rising heights. Climbing costs speed, a slow ball rolls back, and anything over 0.3 m is a wall.
+
 ## Playing
 
 - Drag away from your desired shot direction, then release. Drag back to your starting point to cancel. A/D or left/right turn the aim. Hold W or Space to charge and release to shoot.
@@ -41,6 +48,14 @@ Each definition in holes.json supplies ballType. The profile values are in engin
 - engine/view.ts builds and batches the static geometry and draws dynamic actors and shadows. engine/audio.ts synthesizes the ambience and effects. engine/input.ts maps pointers, keys and gamepads to intents.
 - modes/round.ts owns play order, capture targets, penalties, ball allocation and scoring. main.ts manages the menu, HUD, course changes and the round scorecard.
 - engine/course.ts validates course geometry and cabana references. holes.json uses [x, y, z] positions with Y up. Blocks use [surface, x, topY, z, width, depth]. Walls omit the surface name. The 16 by 12 base has an optional 10-metre seaward wing. The course loader merges this into a 26 by 12 deck, replaces sand, adds one to par and relocates the cup. Decor uses [kind, x, y, z, optionalSize]. Cabana pairs reference obstacle array indices and facing is [x, z]. The eight palette entries use the order in the specification. Adding a new obstacle requires geometry and simulation logic.
+
+## Playtest scripts
+
+All use the built Grand-Terrace.html, and CHROMIUM for the browser path.
+
+- `node test/playtest.mjs` plays a full two-pad simultaneous round without mouse or keyboard, unplugs a pad in mid-charge, and starts a rematch.
+- `node test/bots.mjs 12 [other game folder]` lets two noisy bots play each hole and prints strokes, holed balls, shot length and penalties. HOLE=3 limits it to one hole. Run it for both versions when you change a course.
+- `node test/shots.mjs <page> <folder> [hole1 …]` captures the courses at 1280 × 800.
 
 ## Platform notes
 

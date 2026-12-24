@@ -114,6 +114,9 @@ try {
       'anchor',
       'float',
       'pop',
+      'flat',
+      'helium',
+      'step',
     ]) {
       const run = new Function(
         'name',
@@ -128,7 +131,7 @@ try {
   for (const [name, peak] of Object.entries(sounds))
     assert.ok(peak > 0.025 && peak < 1, name)
   console.log(
-    'Offline launch, hop, Pop, mute and 18 rendered audio cues passed',
+    'Offline launch, hop, Pop, mute and 21 rendered audio cues passed',
   )
 } finally {
   await browser.close()

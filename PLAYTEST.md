@@ -43,6 +43,8 @@ Record the build, Deck model, SteamOS version, docked or handheld, controller co
 - [ ] Start with Wi-Fi off, cancel a charged shot, hit a bank, hop once, trigger a power and switch camera views.
 - [ ] Finish a hole with two players sharing the Deck. Check active player, scores and gamepad-only advance. Try a four-player simultaneous round with separate controllers if available.
 - [ ] Switch to Alpine Lodge. Roll through white powder and orange tiles, then try the narrow gate. Restart from pause.
+- [ ] On Morning Poolside, hit the balloon cart, then hop on the next shot. Then hit the red-tipped agave. Ask someone on the sofa what changed about the ball before explaining it.
+- [ ] Watch whether a guest or swimmer ever feels unfair, or hides a ball. Note the hole and what happened.
 - [ ] Suspend while aiming, resume, unplug and reconnect a controller, mute sound, return to setup and quit. Flag any accidental shots or lost inputs.
 - [ ] Try a docked TV session. Watch for clipped text, frame pacing, fan noise and any moment when a ball becomes hard to track.
 - [ ] Ask which destination they would play again. Record voluntary rematches separately from prompted rounds.

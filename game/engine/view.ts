@@ -3,8 +3,10 @@ import { type Frame, follow, overview } from './framing.ts'
 import { coast } from './coast.ts'
 import { bakeOcclusion } from './bounce.ts'
 import { cascade, crown } from './garden.ts'
-import { pool } from './pool.ts'
-import type { Ball, Toy } from './toy.ts'
+import { pool, type Wake } from './pool.ts'
+import { breeze } from './breeze.ts'
+import { stroller, swimmer, sunbather } from './guests.ts'
+import { raftSpeed, type Ball, type Toy } from './toy.ts'
 import { bounds, type Hole, type Point } from './course.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -381,7 +383,9 @@ export function view(hole: Hole, index: number) {
     disk(0, 0.03, 0, 0.064, 0.1, cream, g)
     return g
   }
-  function lounge(x: number, y: number, z: number) {
+  function lounge(x: number, y: number, z: number, guest?: number) {
+    if (guest !== undefined)
+      sunbather(add, group(x, y + 0.3, z + (guest % 2 ? 0.53 : -0.53)), guest)
     disk(x, y + 0.28, z + 0.02, 0.285, 0.06, '#bf723f')
     disk(x, y + 0.13, z + 0.02, 0.06, 0.27, cream)
     disk(x, y + 0.395, z + 0.02, 0.065, 0.17, '#ffb83d')
@@ -712,7 +716,11 @@ export function view(hole: Hole, index: number) {
       if (type === 'plant') plant(x, y, z)
       if (type === 'palm') palm(x, y, z, s)
       if (type === 'umbrella' && index !== 2) umbrella(x, y, z, s)
-      if (type === 'lounge') lounge(x, y, z)
+      if (type === 'lounge') lounge(x, y, z, index + 1)
+      if (type === 'balustrade') {
+        box(x, y / 2, z, 0.12, y, s ?? 0.36, cream)
+        box(x, y + 0.02, z, 0.18, 0.05, (s ?? 0.36) + 0.02, '#ffbd7b')
+      }
       if (type === 'ring') {
         ring(x, y, z, 0.48, 0.125, red)
         for (let a = 0; a < 4; a++)
@@ -797,9 +805,13 @@ export function view(hole: Hole, index: number) {
         box(-5.79, 0.93, -4.91, 2.87, 0.59, 0.79, cream)
         box(-5.79, 1.18, -5.28, 2.86, 0.66, 0.23, '#c94927')
       } else {
-        railing(7.86, 1.72, -4.57, 2.85, true)
+        // The wing leaves this edge open for a drive off the terrace, and the
+        // stairs arrive where the flowers hang on the short course.
+        if (!extra) {
+          railing(7.86, 1.72, -4.57, 2.85, true)
+          flowers(4.44, 1.66, -3.04, 1.89, 1.39)
+        }
         flowers(7.96, 1.7, -4.66, 2.42, 1.47, true)
-        flowers(4.44, 1.66, -3.04, 1.89, 1.39)
         flowers(7.43, 1.68, -3, 1.13, 1.19, false, false)
         box(5.75, 1.65, -3.03, 4.58, 0.12, 0.19, '#ffbd7b')
       }
@@ -936,17 +948,6 @@ export function view(hole: Hole, index: number) {
           '#dfa449',
         )
       }
-      if (index === 0) {
-        ring(10.03, -0.12, 0.74, 0.43, 0.115, red)
-        for (let i = 0; i < 4; i++)
-          add(
-            new T.TorusGeometry(0.43, 0.119, 8, 7, 0.4),
-            ivory,
-            10.03,
-            -0.12,
-            0.74,
-          ).rotation.set(Math.PI / 2, 0, (i * Math.PI) / 2)
-      }
     }
     // Weathered limestone outcrops and salt-tolerant planting at the waterline.
     for (let bank = 0; bank < 4; bank++) {
@@ -1025,6 +1026,97 @@ export function view(hole: Hole, index: number) {
       }
     }
   }
+  // Tall blue-green blades with coral tips: the one plant that pops a ball.
+  function agave(x: number, y: number, z: number) {
+    contact(x, y, z, 1.75)
+    disk(x, y + 0.2, z, 0.5, 0.4, '#f7ecd6', undefined, 0.4)
+    disk(x, y + 0.2, z, 0.482, 0.12, '#3b8f8c', undefined, 0.455)
+    disk(x, y + 0.41, z, 0.44, 0.03, '#713e37')
+    for (let i = 0; i < 22; i++) {
+      const lean = 0.16 + 1.02 * (i / 22),
+        length = 0.95 - 0.2 * (i / 22)
+      const g = group(x, y + 0.4, z)
+      g.rotation.set(0, i * 2.4, 0)
+      const blade = group(0, 0, 0, g)
+      blade.rotation.z = -lean
+      const leafy = add(
+        new T.ConeGeometry(0.085, length, 5),
+        ['#5d9b8c', '#3f7f76', '#7fb3a0'][i % 3],
+        0,
+        length / 2,
+        0,
+        blade,
+      )
+      leafy.scale.z = 0.5
+      add(
+        new T.ConeGeometry(0.034, 0.17, 5),
+        '#ff5a4a',
+        0,
+        length + 0.03,
+        0,
+        blade,
+      )
+    }
+  }
+  // A seaside balloon seller's cart. The balloons sway, the cart stays put.
+  function balloonCart(x: number, y: number, z: number, sky: T.Group) {
+    contact(x, y, z, 1.9)
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6
+      const panel = box(
+        x + 0.43 * Math.sin(a),
+        y + 0.43,
+        z + 0.43 * Math.cos(a),
+        0.232,
+        0.5,
+        0.05,
+        i % 2 ? ivory : '#e2799a',
+      )
+      panel.rotation.y = a
+    }
+    disk(x, y + 0.7, z, 0.5, 0.06, brass)
+    disk(x, y + 0.17, z, 0.47, 0.05, teak)
+    for (const s of [-1, 1]) {
+      const wheel = add(
+        new T.TorusGeometry(0.17, 0.035, 8, 20),
+        teak,
+        x + s * 0.3,
+        y + 0.18,
+        z + 0.46,
+      )
+      wheel.scale.z = 1.2
+      disk(x + s * 0.3, y + 0.18, z + 0.46, 0.045, 0.09, gold).rotation.x =
+        Math.PI / 2
+    }
+    // The gas bottle.
+    disk(x, y + 0.96, z, 0.13, 0.48, '#8fc7bd')
+    add(new T.SphereGeometry(0.13, 14, 10), '#8fc7bd', x, y + 1.2, z)
+    disk(x, y + 1.36, z, 0.035, 0.12, brass)
+    const tints = ['#e2799a', '#ffd36b', '#8fc7bd', '#fff2da', '#b79ad0']
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4,
+        r = i ? 0.42 : 0,
+        top = 2.35 + (i % 3) * 0.24
+      const at: Point = [r * Math.sin(a), top, r * Math.cos(a)]
+      rod([0, 1.38, 0], [at[0], top - 0.24, at[2]], 0.008, cream, sky)
+      const m = add(
+        new T.SphereGeometry(0.23, 18, 14),
+        tints[i % tints.length],
+        ...at,
+        sky,
+      )
+      m.scale.y = 1.16
+    }
+    anim.push((t) => {
+      sky.rotation.z = 0.045 * Math.sin(t * 1.3 + x)
+      sky.rotation.x = 0.035 * Math.sin(t * 1.7 + z)
+    })
+  }
+  const people = new Map<
+    number,
+    (t: number, startled: number, pace: number) => void
+  >()
+  const winds: ReturnType<typeof breeze>[] = []
   const devices = hole.obstacles.map((o, i) => {
     let [x, y, z] = o.pos,
       g = group(x, y, z, world)
@@ -1097,20 +1189,19 @@ export function view(hole: Hole, index: number) {
       ring(x, 0.04, z, 0.52, 0.034, cream)
       box(-4.3, 0.019, z, 1.85, 0.024, 0.044, gold)
     }
-    if (o.type === 'wind_zone')
-      for (let j = 0; j < 15; j++) {
-        let m = box(
-          rand() * 6 - 3,
-          0.6 + rand(),
-          0,
-          0.025,
-          0.014,
-          0.65,
-          ivory,
-          g,
-        )
-        anim.push((t) => (m.position.z = ((t * 3 + j * 0.87) % 8) - 4))
-      }
+    if (o.type === 'wind_zone') {
+      const wind = breeze(6.65, 7, o.force, {
+        stroke: '#fff3da',
+        petals: ['#ef6f8f', '#ffb84d'],
+      })
+      winds.push(wind)
+      anim.push(wind.update)
+      g.add(wind.group)
+    }
+    if (o.type === 'agave') agave(x, y, z)
+    if (o.type === 'balloon_cart') balloonCart(x, y, z, g)
+    if (o.type === 'guest')
+      people.set(i, (o.swim ? swimmer : stroller)(add, g, o.look ?? 0))
     return g
   })
   if (!hole.winter) {
@@ -1542,6 +1633,7 @@ export function view(hole: Hole, index: number) {
     )
     return { g, shadow, tube, halo, sphere, previous, ripple }
   }
+  let drawn = 0
   let framing: Frame
   let menu = true
   function applyFrame(f: Frame) {
@@ -1610,15 +1702,15 @@ export function view(hole: Hole, index: number) {
     y: number
   }[] = []
   function effect(name: string, b: Ball) {
-    const celebration = name === 'cup' || name === 'portal'
+    const celebration = name === 'cup' || name === 'portal' || name === 'helium'
     for (
       let i = 0;
       i <
       (celebration
-        ? name === 'portal'
+        ? name !== 'cup'
           ? 12
           : 35
-        : name === 'water' || name === 'splash'
+        : name === 'water' || name === 'splash' || name === 'flat'
           ? 3
           : 1);
       i++
@@ -1626,7 +1718,9 @@ export function view(hole: Hole, index: number) {
       const m = celebration
         ? add(
             new T.TetrahedronGeometry(0.096),
-            [gold, red, navy][i % 3],
+            (name === 'helium'
+              ? ['#e2799a', '#ffd36b', '#8fc7bd']
+              : [gold, red, navy])[i % 3],
             b.x,
             b.y,
             b.z,
@@ -1659,9 +1753,55 @@ export function view(hole: Hole, index: number) {
     devices.forEach((g, i) => {
       let o = sim.obs[i]
       g.position.x = o.pos[0]
+      if (o.type === 'guest') {
+        const way = o.way ?? 1,
+          [fx, , fz] = o.from ?? o.pos
+        g.position.set(...o.pos)
+        // Turn on the spot in about a third of a second.
+        const face = Math.atan2(way * (o.to[0] - fx), way * (o.to[1] - fz))
+        const turn = Math.atan2(
+          Math.sin(face - g.rotation.y),
+          Math.cos(face - g.rotation.y),
+        )
+        g.rotation.y += turn * Math.min(1, Math.max(0, t - drawn) * 9)
+        const hit = Math.max(0, (o.hit ?? 0) - t) / 0.6
+        people.get(i)!(t, Math.sin(Math.min(1, hit) * Math.PI), 1)
+        return
+      }
+      if (o.type === 'agave' || o.type === 'balloon_cart') return
+      if (o.type === 'moving_raft') {
+        g.position.y = o.pos[1] + 0.022 * Math.sin(t * 1.9)
+        g.rotation.x = 0.018 * Math.sin(t * 1.5)
+        g.rotation.z = 0.014 * Math.sin(t * 1.9 + 1)
+      }
       g.rotation.y = o.angle || 0
       g.scale.y = (o.hit ?? 0) > t ? 0.88 : 1
     })
+    drawn = t
+    const wakes: Wake[] = []
+    for (const o of sim.obs) {
+      const [x, , z] = o.pos
+      if (o.type === 'moving_raft')
+        wakes.push({
+          x,
+          z,
+          vx: raftSpeed(t),
+          vz: 0,
+          w: o.width / 2,
+          d: o.depth / 2,
+        })
+      if (o.type === 'guest' && o.swim) {
+        const [fx, , fz] = o.from ?? o.pos
+        const dx = o.to[0] - fx,
+          dz = o.to[1] - fz,
+          v = ((o.way ?? 1) * o.speed) / Math.hypot(dx, dz)
+        wakes.push({ x, z, vx: v * dx, vz: v * dz, w: 0.42, d: 0.14 })
+      }
+    }
+    for (const b of sim.balls)
+      if (b.afloat && !b.out && Math.hypot(b.vx, b.vz) > 0.1)
+        wakes.push({ x: b.x, z: b.z, vx: b.vx, vz: b.vz, w: 0.2, d: 0.2 })
+    pools.forEach((p) => p.stir(wakes))
     for (const [b, part] of balls)
       if (!sim.balls.includes(b)) {
         for (const m of [
@@ -1702,6 +1842,16 @@ export function view(hole: Hole, index: number) {
       previous.copy(g.position)
       g.rotation.x = b.afloat ? 0.095 * Math.sin(2.4 * t) : 0
       if (b.afloat) g.position.y += 0.045 * Math.sin(4.5 * t + b.owner)
+      // A punctured ball sags, a full one strains upwards even at rest.
+      g.scale.set(1, 1, 1)
+      if (b.fill === 'flat') {
+        g.scale.set(1.18, 0.62, 1.18)
+        g.position.y -= b.radius * 0.38
+      }
+      if (b.fill === 'helium') {
+        g.scale.setScalar(1.14)
+        g.position.y += 0.1 + 0.05 * Math.sin(3 * t + b.owner)
+      }
       ripple.visible = b.afloat && !b.out
       if (ripple.visible) {
         ripple.position.set(b.x, sim.floor(b).y + 0.019, b.z)
@@ -1735,7 +1885,7 @@ export function view(hole: Hole, index: number) {
         effects.splice(j, 1)
         continue
       }
-      if (name === 'cup' || name === 'portal') {
+      if (name === 'cup' || name === 'portal' || name === 'helium') {
         m.position.x += Math.cos(i * 4) * 0.03
         m.position.z += Math.sin(i * 4) * 0.03
         m.position.y = y + (name === 'cup' ? 9 : 4) * u * (1 - u)
@@ -1760,6 +1910,7 @@ export function view(hole: Hole, index: number) {
       ocean.dispose()
       occlusion.dispose()
       palmMat.dispose()
+      winds.forEach((w) => w.dispose())
       batch.material.dispose()
       balls.forEach((o) => {
         o.shadow.material.dispose()

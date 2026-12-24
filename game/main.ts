@@ -1,4 +1,4 @@
-import { profiles, kinds, type BallType } from './engine/balls.ts'
+import { profiles, feel, kinds, type BallType } from './engine/balls.ts'
 import type { Player } from './modes/round.ts'
 import type { Ball } from './engine/toy.ts'
 import { hydrate, type Point, type Hole } from './engine/course.ts'
@@ -112,6 +112,7 @@ let round: Round,
   freeze = 0,
   history: number[][] = [],
   lastHud = '',
+  flash = { text: '', until: 0 },
   transition = 0
 const modal = $('#modal') as HTMLDialogElement
 const desktop =
@@ -150,9 +151,16 @@ function feedback(name: string, b: Ball, v = 0) {
       'anchor',
       'float',
       'switch',
+      'flat',
+      'helium',
     ].includes(name)
   )
     art.effect(name, b)
+  if (name === 'flat' || name === 'helium')
+    flash = {
+      text: name === 'flat' ? 'Pssst! Punctured' : 'Up, up! Helium',
+      until: round.sim.time + 1.6,
+    }
 }
 const mapButton = $('#map')
 const marker = $('#marker')
@@ -320,6 +328,7 @@ function load() {
         '</div>',
     )
   lastHud = ''
+  flash = { text: '', until: 0 }
   transition = 0
   freeze = 0
   $('#notice').textContent = ''
@@ -375,7 +384,8 @@ function dialog(html: string, label: string, fn?: () => void) {
 $('#guide').onclick = () =>
   dialog(
     `<h2>How to play</h2>
-<p><strong>Mini-Golf</strong> · Fewest strokes wins. Tap the ball name under the course title to change it for that hole. Beach balls float and can shoot from water. Golf and brass balls take a penalty in water. Brass resists wind. Each hole has an eight-stroke limit.</p>
+<p><strong>Mini-Golf</strong> · Fewest strokes wins. Tap the ball name under the course title to change it for that hole. Beach balls float and can shoot from water. Golf and brass balls take a penalty in water. Brass resists wind. Stairs slow a ball down, and guests, planters and loungers are solid. Each hole has an eight-stroke limit.</p>
+<p><strong>Beach ball mischief</strong> · A red-tipped agave punctures it: slow, low and barely hops. The balloon cart fills it with helium: hop to sail over the pools. Both last until the end of your next shot.</p>
 <p><strong>Alpine Lodge</strong> · Roll through white powder to grow or across orange heated tiles to shrink. Bigger snowballs hit harder. Smaller ones hop higher and fit through the narrow gate. Blue ice carries you farther.</p>
 <p><strong>Terrace Bocce</strong> · Launch the gold jack first, then play three balls each. Each ball closer than the nearest rival scores one point.</p>
 <p><strong>Full course</strong> · Tap the map or the distance to the flag to see the whole route. Tap Follow ball to return. V or the top gamepad button switches views.</p>
@@ -555,7 +565,15 @@ function hud() {
       '%'
     if (trait.textContent !== size) trait.textContent = size
   }
+  if (round.kind === 'beach') {
+    const { name, trait } = feel(active[0]?.ball ?? players[0].ball)
+    const label = name + ' · ' + trait
+    const line = $('#hud .ball-trait')
+    if (line.textContent !== label) line.textContent = label
+  }
+  const shout = round.sim.time < flash.until ? flash.text : ''
   const key = JSON.stringify([
+    shout,
     state,
     jack,
     players.map((p) => [
@@ -598,7 +616,7 @@ function hud() {
           ? 'In the cup!'
           : jack
             ? 'Launch the jack'
-            : ''
+            : shout
   $('#actions').innerHTML =
     active
       .map((p) => {

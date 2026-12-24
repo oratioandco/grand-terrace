@@ -67,7 +67,7 @@ test('switch opens the bridge and wind pushes an airborne ball', () => {
 test('raft carries a resting ball', () => {
   const { b, tick } = setup(0, [0, 0.18, 0])
   tick(95)
-  assert.ok(b.x > 1)
+  assert.ok(b.x > 0.5)
   assert.equal(b.out, undefined)
 })
 test('power charges, water protection, rescue and the jack impulse', () => {
@@ -313,7 +313,7 @@ test('a beach ball settles in the pool and can play back onto the deck without a
   assert.equal(r.state, 'AIMING')
   assert.equal(p.strokes, 1)
   assert.equal(b.afloat, true)
-  assert.equal(events.filter((n) => n === 'splash').length, 1)
+  assert.ok(events.includes('splash'))
   assert.ok(!events.includes('water'))
   assert.ok(b.y < r.sim.floor(b).y + b.radius)
   p.angle = Math.PI / 2
@@ -470,4 +470,244 @@ test('a packed snowball pushes a rival harder at equal speed', () => {
     return b.vx
   }
   assert.ok(transfer(maxSnow) > transfer(minSnow) * 1.5)
+})
+
+import { solids } from '../engine/props.ts'
+const courses = [...expanded, lodge]
+// Twenty seconds: a high drop onto the ice takes about twelve to run out.
+function still(sim, b, limit = 2400) {
+  let t = 0
+  while (t < limit && (b.out || b.rest < 0.25)) {
+    sim.advance()
+    t++
+  }
+  return t < limit
+}
+for (const [i, h] of courses.entries())
+  for (const kind of i === 3 ? ['snow'] : ['golf', 'beach'])
+    test(`${h.name}: a ${kind} ball dropped anywhere settles and can leave`, () => {
+      const sim = new Toy(h)
+      const { left, right } = bounds(h)
+      const trapped = []
+      for (let x = left + 0.7; x < right - 0.6; x += 0.9)
+        for (let z = -5.3; z <= 5.3; z += 0.88) {
+          const b = ball([x, 3.2, z], 0, false, kind)
+          b.rest = 0
+          b.safe = { x: h.teePosition[0], y: b.radius, z: h.teePosition[2] }
+          sim.balls = [b]
+          let free = still(sim, b)
+          if (free) {
+            free = false
+            const start = { ...b }
+            for (let a = 0; a < 8 && !free; a++)
+              for (const hop of [false, true]) {
+                Object.assign(b, start)
+                launch(b, (a * Math.PI) / 4, 0.5)
+                if (hop) sim.action(b, 'hop')
+                for (let t = 0; t < 60 && !free; t++) {
+                  sim.advance()
+                  free = Math.hypot(b.x - start.x, b.z - start.z) > 1.2
+                }
+                if (free) break
+              }
+          }
+          if (!free) trapped.push([x, z, b.x, b.y, b.z])
+        }
+      sim.dispose()
+      assert.deepEqual(trapped, [])
+    })
+test('a rolling ball never passes through a prop that is drawn on the deck', () => {
+  for (const h of courses) {
+    const sim = new Toy({ ...h, obstacles: [] })
+    for (const s of solids(h)) {
+      if (!('r' in s) || s.y > 0.1) continue
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const gap = s.r + 0.6
+        const from = [s.x - dx * gap, 0, s.z - dz * gap]
+        const floor = sim.floor({ x: from[0], z: from[2] })
+        if (['water', 'void'].includes(floor.type) || floor.y !== s.y) continue
+        const b = ball([from[0], s.y + 0.22, from[2]], 0)
+        sim.balls = [b]
+        launch(b, Math.atan2(dz, dx), 0.7)
+        for (let t = 0; t < 40; t++) {
+          sim.advance()
+          assert.ok(
+            b.out || Math.hypot(b.x - s.x, b.z - s.z) > s.r,
+            `${h.name}: through the prop at ${s.x}, ${s.z}`,
+          )
+        }
+      }
+    }
+    sim.dispose()
+  }
+})
+test('an agave punctures a beach ball for this shot and the next', () => {
+  const events = []
+  const sim = new Toy(expanded[0], (name) => events.push(name))
+  const b = ball([15, 0.38, -0.9], 0, false, 'beach')
+  sim.balls.push(b)
+  launch(b, Math.PI, 0.4)
+  for (let t = 0; t < 60; t++) sim.advance()
+  assert.equal(b.fill, 'flat')
+  assert.equal(events.filter((n) => n === 'flat').length, 1)
+  assert.equal(b.radius, 0.29)
+  assert.ok(still(sim, b))
+  launch(b, 0, 0.1)
+  sim.action(b, 'hop')
+  assert.equal(b.fill, 'flat')
+  assert.ok(b.vy < 6)
+  assert.ok(still(sim, b))
+  launch(b, Math.PI / 2, 0.1)
+  assert.equal(b.fill, undefined)
+  assert.equal(b.radius, 0.38)
+  sim.advance()
+  assert.ok(b.y >= 0.37)
+  sim.dispose()
+})
+test('the balloon cart lifts a beach ball, golf and brass balls just bounce', () => {
+  const peak = {}
+  for (const kind of ['beach', 'golf', 'brass']) {
+    const sim = new Toy(expanded[0])
+    const b = ball([6, 0.38, 1.2], 0, false, kind)
+    sim.balls.push(b)
+    launch(b, 0, 0.35)
+    peak[kind] = 0
+    for (let t = 0; t < 200; t++) {
+      sim.advance()
+      peak[kind] = Math.max(peak[kind], b.y)
+    }
+    assert.equal(b.fill, kind === 'beach' ? 'helium' : undefined)
+    assert.ok(still(sim, b))
+    sim.dispose()
+  }
+  assert.ok(peak.beach > 1.5)
+  assert.ok(peak.golf < 0.5 && peak.brass < 0.5)
+})
+test('the raft drifts gently and guests turn back for a resting ball', () => {
+  const sim = new Toy(expanded[0])
+  const [raft, swimmer] = sim.obs
+  let fastest = 0
+  const b = ball([0, 0.02, -1.42], 0, false, 'beach')
+  sim.balls.push(b)
+  sim.advance()
+  const at = { x: b.x, z: b.z }
+  let turns = 0
+  for (let t = 0; t < 120 * 30; t++) {
+    const x = raft.pos[0],
+      way = swimmer.way
+    sim.advance()
+    fastest = Math.max(fastest, Math.abs(raft.pos[0] - x) / (1 / 120))
+    if (swimmer.way !== way) turns++
+  }
+  assert.ok(fastest < 0.75)
+  assert.ok(turns >= 4)
+  assert.ok(Math.hypot(b.x - at.x, b.z - at.z) < 0.01)
+  assert.ok(b.rest >= 0.25)
+  // Without the ball in the lane the swimmer covers all of it.
+  sim.balls = []
+  let far = -9
+  for (let t = 0; t < 120 * 20; t++) {
+    sim.advance()
+    far = Math.max(far, swimmer.pos[0])
+  }
+  assert.ok(far > 2.9)
+  sim.dispose()
+})
+test('guests are solid and the aim line knows where they will be', () => {
+  const sim = new Toy(expanded[1])
+  const guest = sim.obs.find((o) => o.type === 'guest' && !o.swim)
+  for (let t = 0; t < 240; t++) sim.advance()
+  const b = ball([guest.pos[0] + 0.4, 0.22, 3.6], 0)
+  sim.balls.push(b)
+  sim.advance()
+  const path = sim.preview(b, -Math.PI / 2, 0.45)
+  launch(b, -Math.PI / 2, 0.45)
+  const actual = []
+  let last = { x: b.x, z: b.z },
+    nearest = 9
+  for (let t = 0; t < 144; t++) {
+    sim.advance()
+    nearest = Math.min(
+      nearest,
+      Math.hypot(b.x - guest.pos[0], b.z - guest.pos[2]),
+    )
+    if (Math.hypot(b.x - last.x, b.z - last.z) > 0.31) {
+      actual.push([b.x, b.y - 0.1, b.z])
+      last = { x: b.x, z: b.z }
+    }
+  }
+  assert.ok(guest.hit > 0)
+  assert.ok(nearest > 0.29 + 0.2)
+  assert.ok(path.length > 5)
+  path.forEach((p, i) =>
+    p.forEach((v, k) => assert.ok(Math.abs(v - actual[i][k]) < 0.02)),
+  )
+  sim.dispose()
+})
+test('steps cost speed on the way up, turn a slow ball back and drop freely', () => {
+  function roll(power) {
+    const sim = new Toy(expanded[2])
+    const b = ball([7.4, 0.27, 0], 0, false, 'brass')
+    sim.balls.push(b)
+    launch(b, 0, power)
+    let top = 0
+    for (let t = 0; t < 600; t++) {
+      sim.advance()
+      top = Math.max(top, b.y)
+    }
+    sim.dispose()
+    return { x: b.x, top, out: b.out }
+  }
+  const slow = roll(0.1),
+    fast = roll(0.8)
+  assert.ok(slow.x < 8.7 && slow.top < 0.4)
+  assert.ok(fast.top > 0.5 && fast.x > 12.5)
+})
+test('the terrace stairs can be climbed from the deck', () => {
+  const sim = new Toy(expanded[1])
+  const b = ball([4.2, 0.22, 1], 0)
+  sim.balls.push(b)
+  launch(b, -Math.PI / 2, 0.85)
+  let top = 0
+  for (let t = 0; t < 240; t++) {
+    sim.advance()
+    top = Math.max(top, b.y)
+  }
+  assert.ok(top > 1.85, 'reached ' + top)
+  sim.dispose()
+})
+test('the aim line keeps up with a walking guest while the aim stays still', () => {
+  const sim = new Toy(expanded[1])
+  const guest = sim.obs.find((o) => o.type === 'guest' && !o.swim)
+  const b = ball([15, 0.22, 4.4], 0)
+  b.rest = 1
+  sim.balls.push(b)
+  const aim = -Math.PI / 2
+  const lengths = new Set()
+  for (let t = 0; t < 120 * 12; t++) {
+    sim.advance()
+    if (t % 10) continue
+    // What the player sees, asked for on every frame with an unchanged aim.
+    const shown = sim.preview(b, aim, 0.45)
+    if (t % 120) continue
+    const fresh = new Toy(expanded[1])
+    fresh.obs = structuredClone(sim.obs)
+    fresh.time = sim.time
+    fresh.balls = sim.balls.map((o) => ({ ...o }))
+    const truth = fresh.preview(fresh.balls[0], aim, 0.45)
+    fresh.dispose()
+    assert.equal(shown.length, truth.length, 'stale line at ' + sim.time)
+    shown.forEach((p, i) =>
+      p.forEach((v, k) => assert.ok(Math.abs(v - truth[i][k]) < 0.05)),
+    )
+    lengths.add(shown.at(-1)[2].toFixed(1))
+  }
+  assert.ok(guest.way !== undefined)
+  assert.ok(lengths.size > 1, 'the guest crossed the line at some point')
+  sim.dispose()
 })
