@@ -507,6 +507,15 @@ export class Toy {
       if (this.climb(b, floor, x, z)) Object.assign(moved, before)
       Object.assign(b, moved)
       this.resolve(b, oldY + adjustment)
+      // The deck solver puts a ball on its floor or its floating line. It gets
+      // there at a speed and never in one tick: up over a pool rim at 3.5 m/s,
+      // down to the waterline at 1.6 m/s. A cabana portal still moves it at once.
+      if (!b.out && b.x === moved.x && b.z === moved.z) {
+        b.y = Math.min(
+          moved.y + (Math.abs(v.y) + 3.5) * step,
+          Math.max(moved.y - 1.6 * step, b.y),
+        )
+      }
       const fill = filled.get(b)
       if (!fill || b.out) continue
       const fresh = b.fill !== fill

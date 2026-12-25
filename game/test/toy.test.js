@@ -569,6 +569,44 @@ test('an agave punctures a beach ball for this shot and the next', () => {
   assert.ok(b.y >= 0.37)
   sim.dispose()
 })
+// Issue 12. The ball used to step 13 to 20 cm down in one tick on reaching
+// water and 36 cm up on leaving it.
+test('the ball never changes height in one tick at the water edge', () => {
+  const sim = new Toy({ ...expanded[0], obstacles: [] })
+  const b = ball([-2, 0.38, 3], 0, false, 'beach')
+  sim.balls.push(b)
+  const watch = (ticks) => {
+    let wet = false,
+      deck = false
+    for (let t = 0; t < ticks; t++) {
+      const y = b.y,
+        vy = Math.abs(b.vy)
+      sim.advance()
+      assert.ok(!b.out)
+      assert.ok(
+        Math.abs(b.y - y) <= Math.max(vy, Math.abs(b.vy)) / 120 + 0.03,
+        `height stepped ${(b.y - y).toFixed(3)} m at tick ${t}`,
+      )
+      wet ||= b.afloat
+      deck ||=
+        wet && sim.floor(b).type === 'stone' && Math.abs(b.y - 0.38) < 1e-9
+    }
+    return { wet, deck }
+  }
+  // Rolls off the deck into the pool and comes to float.
+  launch(b, -Math.PI / 2, 0.3)
+  assert.ok(watch(480).wet)
+  assert.ok(b.afloat && Math.abs(b.y - (-0.23 + 0.38 * 0.66)) < 1e-9)
+  // Back out over the rim, on to the deck at its full height.
+  launch(b, Math.PI / 2, 0.75)
+  assert.ok(watch(240).deck, 'never stood on the deck again')
+  // A hop from the deck that comes down in the water.
+  Object.assign(b, { x: -2, y: 0.38, z: 3, vx: 0, vy: 0, vz: 0, afloat: false })
+  launch(b, -Math.PI / 2, 0.45)
+  sim.action(b, 'hop')
+  assert.ok(watch(480).wet)
+  sim.dispose()
+})
 test('the balloon cart lifts a beach ball, golf and brass balls just bounce', () => {
   const peak = {}
   for (const kind of ['beach', 'golf', 'brass']) {
