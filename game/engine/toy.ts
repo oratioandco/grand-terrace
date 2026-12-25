@@ -38,6 +38,8 @@ export type Ball = XZ & {
   zip?: number
   fill?: Fill
   fillShots?: number
+  // Still on its way to the waterline, or from the water up to the deck.
+  wet?: boolean
   perch?: number
 }
 export type Ability = 'hop' | 'pop' | 'float' | 'anchor' | 'gust'
@@ -508,14 +510,17 @@ export class Toy {
       if (this.climb(b, floor, x, z)) Object.assign(moved, before)
       Object.assign(b, moved)
       this.resolve(b, oldY + adjustment)
-      // The ball gets to its floor or floating line at a speed and never in
-      // one tick: up over a pool rim at 3 m/s, down to the waterline at
-      // 1.6 m/s. A cabana portal still moves it at once.
-      if (!b.out && b.x === moved.x && b.z === moved.z)
+      // In and out of the water the ball gets to its floating line or back up
+      // to the deck at a speed and never in one tick: up over the pool rim at
+      // 3 m/s, down to the waterline at 1.6 m/s.
+      if (!b.out && (b.afloat || b.wet) && b.x === moved.x && b.z === moved.z) {
+        const want = b.y
         b.y = Math.min(
           oldY + adjustment + (pace + 3) * step,
-          Math.max(oldY + adjustment - (pace + 1.6) * step, b.y),
+          Math.max(oldY + adjustment - (pace + 1.6) * step, want),
         )
+        b.wet = b.afloat || b.y !== want
+      }
       const fill = filled.get(b)
       if (!fill || b.out) continue
       const fresh = b.fill !== fill
