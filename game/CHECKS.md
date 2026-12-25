@@ -56,3 +56,17 @@ Measured, on the Acer in software WebGL. No physical controller, Deck or TV was 
 The simulation tests drop a ball on a grid of about 350 points on every course and require that it settles within 20 seconds and can leave again. Parapets on the stepped bridge were tried and removed: with them bots holed only 23 of 28.
 
 The aim preview costs about 1 ms more per calculation on the Acer (2.1–3.2 ms before, 3.7–3.8 ms after, four balls). Check the frame rate on the Deck.
+
+## Punctured beach ball (issue 11)
+
+Measured in the simulation on the Acer. Nobody but bots and scripts has played it, and no physical controller, Deck or TV was used.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Width at the puncture | 0.76 m to 0.68 m in one tick | 0.76 m to 0.86 m over 0.6 s |
+| Height at the puncture | 0.76 m to 0.36 m in one tick | 0.76 m to 0.46 m over 0.6 s |
+| Ball centre at the puncture | drops 9 cm in one tick | does not move |
+| Back to full | one tick | 0.4 s |
+| Drop on tile or sand | bounces like a full ball | bounces an eighth as high |
+
+Five tests cover it: no step in width, height or position between two ticks and never in the ground; still there and refilled gradually after its last shot; the skin turns the way the ball travels; lower bounce and shorter roll than a full ball on the same shot; the aim line matches the shot and the ball drops into the cup. `test/puncture.mjs` takes the pictures in docs/playtest/issue-11.

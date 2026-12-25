@@ -385,7 +385,7 @@ $('#guide').onclick = () =>
   dialog(
     `<h2>How to play</h2>
 <p><strong>Mini-Golf</strong> · Fewest strokes wins. Tap the ball name under the course title to change it for that hole. Beach balls float and can shoot from water. Golf and brass balls take a penalty in water. Brass resists wind. Stairs slow a ball down, and guests, planters and loungers are solid. Each hole has an eight-stroke limit.</p>
-<p><strong>Beach ball mischief</strong> · A red-tipped agave punctures it: slow, low and barely hops. The balloon cart fills it with helium: hop to sail over the pools. Both last until the end of your next shot.</p>
+<p><strong>Beach ball mischief</strong> · A red-tipped agave punctures it: it keeps its size but goes soft and flat, rolls less far and barely hops. The balloon cart fills it with helium: hop to sail over the pools. Both last until the end of your next shot.</p>
 <p><strong>Alpine Lodge</strong> · Roll through white powder to grow or across orange heated tiles to shrink. Bigger snowballs hit harder. Smaller ones hop higher and fit through the narrow gate. Blue ice carries you farther.</p>
 <p><strong>Terrace Bocce</strong> · Launch the gold jack first, then play three balls each. Each ball closer than the nearest rival scores one point.</p>
 <p><strong>Full course</strong> · Tap the map or the distance to the flag to see the whole route. Tap Follow ball to return. V or the top gamepad button switches views.</p>
@@ -798,4 +798,15 @@ function meters(ps: Player[]) {
     .join('')
 }
 document.body.insertAdjacentHTML('beforeend', '<div id="meters"></div>')
+// For capture scripts (test/puncture.mjs): the running round and its view.
+Object.assign(window, {
+  terrace: {
+    get round() {
+      return round
+    },
+    get art() {
+      return art
+    },
+  },
+})
 requestAnimationFrame(loop)
