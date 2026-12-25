@@ -70,3 +70,13 @@ Measured in the simulation on the Acer. Nobody but bots and scripts has played i
 | Drop on tile or sand | leaves the ground as fast as a full ball | leaves the ground an eighth as fast |
 
 Five tests cover it: no step in width, height or position between two ticks and never in the ground; still there and refilled gradually after its last shot; the skin turns the way the ball travels; lower bounce and shorter roll than a full ball on the same shot; the aim line matches the shot and the ball drops into the cup. `test/puncture.mjs` takes the pictures in docs/playtest/issue-11.
+
+## Partly deflated beach ball (issue 15)
+
+Simulation and one browser capture on the Acer in software WebGL. Nobody but bots and scripts has played it; no physical controller, Deck or TV was used. Picture: [full and partly deflated](../docs/playtest/issue-15/full-and-partly-deflated.png).
+
+- A puncture lets out 70% of the air (`softest` 0.3), not all of it. It hisses out over 0.6 s and is pumped back in 0.4 s after the next shot.
+- Skin: a flat patch where it lies, a sagging top, and creases inward along the eight seams. The creases turn with the skin, the patch stays down. Nothing reaches beyond a full ball.
+- Physics follow the air, so they change gradually as it leaks: ground drag 1.0 to 1.7 times, landing bounce 1.0 to 0.33 times of a full ball (before: a switch at the moment of the puncture).
+- Five more tests: settles at 0.3 and refills; full ball drawn unchanged; patch, sag, creases and turning; no jump of more than 3% of the radius per tick while leaking; drag and rebound fall steadily with the air.
+- Not covered: how it feels. The rolling-resistance and bounce factors are my estimates, not measured on a real ball.

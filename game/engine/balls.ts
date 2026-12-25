@@ -78,16 +78,57 @@ export const feel = (b: { kind: BallType; fill?: Fill }) =>
 // Seconds for the air to hiss out, and to be pumped back in.
 export const leak = 0.6,
   refill = 0.4
+// A puncture lets out most of the air, not all of it: the ball goes soft and
+// settles here, still holding its round top half.
+export const softest = 0.3
 export const breathe = (air: number, flat: boolean, dt: number) =>
-  flat ? Math.max(0, air - dt / leak) : Math.min(1, air + dt / refill)
+  flat ? Math.max(softest, air - dt / leak) : Math.min(1, air + dt / refill)
+// How much of the ball's firmness is gone, 0 (full) to 1 (empty). Smooth at
+// both ends, so nothing that depends on it can step.
+export const slack = (air: number) => {
+  const a = Math.min(1, Math.max(0, air))
+  return 1 - a * a * (3 - 2 * a)
+}
+// What a soft ball does that a full one does not, as multiples of the
+// full-ball value: it drags on the ground through its flat patch, and it
+// lands dead. Both follow the air, so they change as it hisses out.
+export const drag = (air: number) => 1 + 0.9 * slack(air)
+export const deadness = (air: number) => 1 - 0.85 * slack(air)
 // Outline of a ball holding `air` (1 full, 0 flat) as multiples of its
 // diameter. It never gets narrower than a full ball. `turn` is how far it has
 // rolled in radians: a soft ball flops a little as it goes.
 export function shape(air: number, turn = 0) {
   const a = Math.min(1, Math.max(0, air)),
-    soft = 1 - a * a * (3 - 2 * a),
+    soft = slack(a),
     flop = 0.05 * soft * Math.sin(2 * turn)
   return { wide: 1 + soft * (0.13 - flop / 2), tall: 1 - soft * (0.4 - flop) }
+}
+// Depth of the flat patch where a soft ball sits on the ground, as a fraction
+// of its radius.
+export const patch = (air: number) => 0.2 * slack(air)
+// Where a point of a ball's skin goes when it is soft, for the point on the
+// unit sphere `dir` (as seen from the world, y up). `fold` is -1..1 from the
+// skin's own pattern (a seam is 1): it travels with the skin. The result is
+// in the same units, before `shape` squashes the whole ball. A soft ball
+// lies on a flat patch, sags in the top and creases inward along its seams
+// where the panels slacken; it never goes outside a full ball's reach.
+export function deform(
+  air: number,
+  dir: { x: number; y: number; z: number },
+  fold: number,
+  reach = 1,
+) {
+  const soft = slack(air),
+    side = 1 - dir.y * dir.y,
+    pinch = 1 - 0.1 * soft * Math.max(0, fold) * side,
+    sag = dir.y > 0 ? 0.14 * soft * dir.y * dir.y : 0
+  // `reach` is how far this point of a full ball lies from the centre, in
+  // radii (the grooves along its seams are a few per cent short of 1).
+  return {
+    x: dir.x * pinch * reach,
+    y: Math.max(dir.y * (1 - 0.04 * soft) - sag, patch(air) - 1) * reach,
+    z: dir.z * pinch * reach,
+  }
 }
 // The turn that goes with a step over the ground: the axis lies across the
 // path and the top of the ball leads. A floating ball mostly slides.
