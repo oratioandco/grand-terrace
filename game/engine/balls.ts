@@ -116,15 +116,18 @@ export function deform(
   air: number,
   dir: { x: number; y: number; z: number },
   fold: number,
+  reach = 1,
 ) {
   const soft = slack(air),
     side = 1 - dir.y * dir.y,
     pinch = 1 - 0.1 * soft * Math.max(0, fold) * side,
     sag = dir.y > 0 ? 0.14 * soft * dir.y * dir.y : 0
+  // `reach` is how far this point of a full ball lies from the centre, in
+  // radii (the grooves along its seams are a few per cent short of 1).
   return {
-    x: dir.x * pinch,
-    y: Math.max(dir.y * (1 - 0.04 * soft) - sag, patch(air) - 1),
-    z: dir.z * pinch,
+    x: dir.x * pinch * reach,
+    y: Math.max(dir.y * (1 - 0.04 * soft) - sag, patch(air) - 1) * reach,
+    z: dir.z * pinch * reach,
   }
 }
 // The turn that goes with a step over the ground: the axis lies across the

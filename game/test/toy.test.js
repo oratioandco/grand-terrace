@@ -1091,3 +1091,21 @@ test('drag and landing follow the air, with no step', () => {
   const [hi, mid, lo] = [peak(1), peak(0.65), peak(softest)]
   assert.ok(hi > mid && mid > lo, `rebound ${hi} ${mid} ${lo}`)
 })
+// Review of the first attempt: the grooves along the seams of a full beach
+// ball (a few per cent short of the radius) were dropped the moment the air
+// began to leak, and for good after a refill.
+test('the grooves along the seams stay when the air starts to leak', () => {
+  const dir = { x: 1, y: 0, z: 0 },
+    groove = 0.967,
+    len = (p) => Math.hypot(p.x, p.y, p.z)
+  assert.ok(Math.abs(len(deform(1, dir, 1, groove)) - groove) < 1e-12)
+  let last = len(deform(1, dir, 1, groove))
+  for (let air = 1; air >= softest; air -= 1 / 120 / 0.6) {
+    const now = len(deform(air, dir, 1, groove))
+    assert.ok(Math.abs(now - last) < 0.01, `groove stepped at air ${air}`)
+    assert.ok(now <= groove + 1e-12)
+    last = now
+  }
+  // A refilled ball draws exactly what a new one does.
+  assert.deepEqual(deform(1, { x: 0, y: 1, z: 0 }, 0, 1), { x: 0, y: 1, z: 0 })
+})

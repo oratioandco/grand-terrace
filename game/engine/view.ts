@@ -1668,7 +1668,7 @@ export function view(hole: Hole, index: number) {
       // Seams sit every 45 degrees round the axis of the skin.
       const fold = Math.cos(8 * Math.atan2(point.z, point.x))
       point.applyQuaternion(turned)
-      const out = deform(soft > 0 ? air : 1, point, fold)
+      const out = deform(soft > 0 ? air : 1, point, fold, reach)
       point
         .set(out.x, out.y, out.z)
         .applyQuaternion(turned.clone().invert())
