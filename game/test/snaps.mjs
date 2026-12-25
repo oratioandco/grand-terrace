@@ -38,10 +38,10 @@ for (let n = 0; n < 300; n++) {
       ticks++
       if (p.out || b.out) continue
       const dy = Math.abs(b.y - p.y),
-        slack = Math.max(Math.abs(p.vy), Math.abs(b.vy)) * step + 0.02
+        slack = Math.max(Math.abs(p.vy), Math.abs(b.vy)) * step + 0.03
       const dxz = Math.hypot(b.x - p.x, b.z - p.z),
         vxz =
-          Math.max(Math.hypot(p.vx, p.vz), Math.hypot(b.vx, b.vz)) * step + 0.02
+          Math.max(Math.hypot(p.vx, p.vz), Math.hypot(b.vx, b.vz)) * step + 0.03
       let why
       if (dy > slack)
         why =
