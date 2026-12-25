@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Toy, ball, launch } from '../engine/toy.ts'
+import { Toy, ball, launch, step } from '../engine/toy.ts'
+import { profiles, roll, shape } from '../engine/balls.ts'
 import { Round } from '../modes/round.ts'
 import holes from '../holes.json' with { type: 'json' }
 function setup(index, pos) {
@@ -555,7 +556,7 @@ test('an agave punctures a beach ball for this shot and the next', () => {
   for (let t = 0; t < 60; t++) sim.advance()
   assert.equal(b.fill, 'flat')
   assert.equal(events.filter((n) => n === 'flat').length, 1)
-  assert.equal(b.radius, 0.29)
+  assert.equal(b.radius, 0.38)
   assert.ok(still(sim, b))
   launch(b, 0, 0.1)
   sim.action(b, 'hop')
@@ -568,6 +569,186 @@ test('an agave punctures a beach ball for this shot and the next', () => {
   sim.advance()
   assert.ok(b.y >= 0.37)
   sim.dispose()
+})
+// Issue 11. A punctured ball used to shrink to 0.29 in one tick and pop back
+// in one tick. The three tests below are the traps from the first attempt at
+// this (spinforge-3d#131): snapping, vanishing and rolling backwards.
+const full = profiles.beach.radius
+const open = { ...expanded[0], obstacles: [], solids: [], decor: [] }
+function puncture(b) {
+  Object.assign(b, { fill: 'flat', fillShots: 1, air: 0 })
+  return b
+}
+// What the renderer draws, in metres: width, height and the lowest point.
+function outline(b, turn = 0) {
+  const { wide, tall } = shape(b.air, turn)
+  return {
+    width: 2 * b.radius * wide,
+    height: 2 * b.radius * tall,
+    bottom: b.y - b.radius,
+  }
+}
+test('a punctured ball keeps its width and sags without a jump or sinking', () => {
+  const sim = new Toy(expanded[0])
+  const b = ball([15, full, -0.9], 0, false, 'beach')
+  sim.balls.push(b)
+  launch(b, Math.PI, 0.4)
+  let turn = 0,
+    before = outline(b),
+    last = { ...b },
+    sagging = 0
+  for (let t = 0; t < 600; t++) {
+    sim.advance()
+    turn += roll(b.x - last.x, b.z - last.z, b.radius).angle
+    const now = outline(b, turn)
+    assert.equal(b.radius, full)
+    assert.ok(now.width >= 2 * full, `narrower than a full ball at tick ${t}`)
+    assert.ok(now.bottom >= sim.floor(b).y - 1e-9, `in the ground at ${t}`)
+    // One tick is 1/120 s. A step of a centimetre would show as a snap.
+    assert.ok(Math.abs(now.height - before.height) < 0.01, `shape at ${t}`)
+    assert.ok(Math.abs(now.width - before.width) < 0.01, `width at ${t}`)
+    assert.ok(
+      Math.abs(b.y - last.y) <= Math.abs(last.vy) * step + 0.01,
+      `height jumped at ${t}`,
+    )
+    if (b.air > 0 && b.air < 1) sagging++
+    before = now
+    last = { ...b }
+  }
+  assert.equal(b.fill, 'flat')
+  assert.equal(b.air, 0)
+  assert.ok(sagging > 30, 'the air went out in ' + sagging + ' ticks')
+  assert.ok(before.height < 0.7 * 2 * full, 'visibly flat')
+  sim.dispose()
+})
+test('a flat ball is still there after its last shot and fills up gradually', () => {
+  const sim = new Toy(open)
+  const b = puncture(ball([-4, full, 4], 0, false, 'beach'))
+  sim.balls.push(b)
+  launch(b, 0, 0.3)
+  assert.ok(still(sim, b))
+  assert.equal(b.fill, 'flat')
+  assert.equal(b.air, 0)
+  launch(b, 0, 0.3)
+  assert.equal(b.fill, undefined)
+  let before = outline(b),
+    filling = 0
+  for (let t = 0; t < 240; t++) {
+    sim.advance()
+    const now = outline(b)
+    assert.ok(!b.out, 'the ball is gone')
+    assert.equal(b.radius, full)
+    assert.ok(now.width >= 2 * full && now.height > 0.5 * 2 * full)
+    assert.ok(Math.abs(now.height - before.height) < 0.01, `shape at ${t}`)
+    assert.ok(now.bottom >= sim.floor(b).y - 1e-9)
+    if (b.air > 0 && b.air < 1) filling++
+    before = now
+  }
+  assert.equal(b.air, 1)
+  assert.deepEqual(shape(b.air), { wide: 1, tall: 1 })
+  assert.ok(filling > 20, 'refilled in ' + filling + ' ticks')
+  sim.dispose()
+})
+test('a flat ball rolls the way it travels and never back', () => {
+  // The top of the ball has to lead. Turn the top point by the roll of a
+  // small step and see which way it went.
+  for (const [dx, dz] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0.6, -0.8],
+  ]) {
+    const { x, z, angle } = roll(dx * 0.01, dz * 0.01, full)
+    assert.ok(angle > 0)
+    assert.ok(Math.abs(Math.hypot(x, z) - 1) < 1e-9)
+    // Rodrigues for the point (0, 1, 0) about the level axis (x, 0, z).
+    const top = [-z * Math.sin(angle), Math.cos(angle), x * Math.sin(angle)]
+    assert.ok(top[0] * dx + top[2] * dz > 0, `backwards for ${dx}, ${dz}`)
+  }
+  const sim = new Toy(open)
+  const b = puncture(ball([-4, full, 4], 0, false, 'beach'))
+  sim.balls.push(b)
+  launch(b, 0, 0.45)
+  let x = b.x
+  for (let t = 0; t < 600; t++) {
+    sim.advance()
+    assert.ok(b.x >= x - 1e-9 && b.vx >= 0, `rolled back at tick ${t}`)
+    x = b.x
+  }
+  assert.ok(b.rest > 0.25 && x > -3.5)
+  assert.equal(roll(0, 0, full).angle, 0)
+  sim.dispose()
+})
+test('a flat ball bounces lower and rolls less far than a full one', () => {
+  const run = (flat, act) => {
+    const sim = new Toy(open)
+    const b = ball([-4, full, 4], 0, false, 'beach')
+    if (flat) puncture(b)
+    sim.balls.push(b)
+    const result = act(sim, b)
+    sim.dispose()
+    return result
+  }
+  const rolled = (sim, b) => {
+    launch(b, 0, 0.45)
+    assert.ok(still(sim, b))
+    return b.x + 4
+  }
+  // Highest point after the first landing, for a hop and for a plain drop.
+  const rebound = (drop) => (sim, b) => {
+    if (drop) b.y = 2.5
+    else {
+      launch(b, 0, 0.2)
+      sim.action(b, 'hop')
+    }
+    let landed = false,
+      peak = 0,
+      apex = 0
+    for (let t = 0; t < 600; t++) {
+      const falling = b.vy < 0
+      sim.advance()
+      apex = Math.max(apex, b.y - full)
+      if (falling && b.vy >= 0) landed = true
+      if (landed) peak = Math.max(peak, b.y - full)
+    }
+    return { apex, peak }
+  }
+  const far = [run(false, rolled), run(true, rolled)]
+  assert.ok(far[1] > 0.5 && far[1] < 0.75 * far[0], `rolled ${far}`)
+  const hop = [run(false, rebound(false)), run(true, rebound(false))]
+  assert.ok(hop[1].apex < 0.6 * hop[0].apex, 'hops as high as a full ball')
+  assert.ok(hop[0].peak > 0.1 && hop[1].peak < 0.5 * hop[0].peak)
+  const drop = [run(false, rebound(true)), run(true, rebound(true))]
+  assert.ok(drop[0].peak > 0.2 && drop[1].peak < 0.5 * drop[0].peak)
+})
+test('the aim line of a flat ball matches its shot, and it can be holed', () => {
+  const sim = new Toy(expanded[0])
+  const b = puncture(ball([-4.6, full, 4], 0, false, 'beach'))
+  sim.balls.push(b)
+  const path = sim.preview(b, -0.5, 0.7)
+  assert.equal(b.fillShots, 1)
+  launch(b, -0.5, 0.7)
+  const actual = []
+  let last = { ...b }
+  for (let i = 0; i < 144; i++) {
+    sim.advance()
+    if (Math.hypot(b.x - last.x, b.z - last.z) > 0.31) {
+      actual.push([b.x, b.y - 0.1, b.z])
+      last = { ...b }
+    }
+  }
+  assert.ok(path.length > 3)
+  assert.deepEqual(path, actual.slice(0, path.length))
+  sim.dispose()
+  const [cx, , cz] = expanded[0].cupPosition
+  const green = new Toy(open)
+  green.cup = expanded[0].cupPosition
+  const p = puncture(ball([cx - 2, full, cz], 0, false, 'beach'))
+  green.balls.push(p)
+  launch(p, 0, 0.42)
+  for (let t = 0; t < 600 && !p.potted; t++) green.advance()
+  assert.ok(p.potted, 'a flat ball does not drop into the cup')
+  green.dispose()
 })
 test('the balloon cart lifts a beach ball, golf and brass balls just bounce', () => {
   const peak = {}

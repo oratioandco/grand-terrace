@@ -7,6 +7,7 @@ import { pool, type Wake } from './pool.ts'
 import { breeze } from './breeze.ts'
 import { stroller, swimmer, sunbather } from './guests.ts'
 import { raftSpeed, type Ball, type Toy } from './toy.ts'
+import { roll, shape } from './balls.ts'
 import { bounds, type Hole, type Point } from './course.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -1631,7 +1632,7 @@ export function view(hole: Hole, index: number) {
       b.jack ? gold : b.kind === 'snow' ? stripes[b.owner] : ivory,
       true,
     )
-    return { g, shadow, tube, halo, sphere, previous, ripple }
+    return { g, shadow, tube, halo, sphere, previous, ripple, turn: 0 }
   }
   let drawn = 0
   let framing: Frame
@@ -1823,7 +1824,8 @@ export function view(hole: Hole, index: number) {
       }
     for (const b of sim.balls) {
       if (!balls.has(b)) balls.set(b, makeBall(b))
-      let { g, shadow, halo, tube, sphere, previous, ripple } = balls.get(b)!
+      const part = balls.get(b)!
+      let { g, shadow, halo, tube, sphere, previous, ripple } = part
       g.visible = shadow.visible = !b.out
       g.position.set(b.x, b.y, b.z)
       const initial = sphere.geometry.parameters.radius
@@ -1833,23 +1835,20 @@ export function view(hole: Hole, index: number) {
         dz = b.z - previous.z
       const travelled = Math.hypot(dx, dz)
       if (travelled > 0.0001 && travelled < 5) {
-        const rotation = (travelled / b.radius) * (b.afloat ? 0.39 : 1)
-        sphere.rotateOnWorldAxis(
-          new T.Vector3(dz, 0, -dx).normalize(),
-          rotation,
-        )
+        const turn = roll(dx, dz, b.radius, b.afloat)
+        sphere.rotateOnWorldAxis(new T.Vector3(turn.x, 0, turn.z), turn.angle)
+        part.turn += turn.angle
       }
       previous.copy(g.position)
       g.rotation.x = b.afloat ? 0.095 * Math.sin(2.4 * t) : 0
       if (b.afloat) g.position.y += 0.045 * Math.sin(4.5 * t + b.owner)
-      // A punctured ball sags, a full one strains upwards even at rest.
-      g.scale.set(1, 1, 1)
-      if (b.fill === 'flat') {
-        g.scale.set(1.18, 0.62, 1.18)
-        g.position.y -= b.radius * 0.38
-      }
+      // A punctured ball keeps its width and sags onto the spot it stands on.
+      // The squash stays upright while the skin turns inside it.
+      const { wide, tall } = shape(b.air, part.turn)
+      g.scale.set(wide, tall, wide)
+      g.position.y -= b.radius * (1 - tall)
       if (b.fill === 'helium') {
-        g.scale.setScalar(1.14)
+        g.scale.multiplyScalar(1.14)
         g.position.y += 0.1 + 0.05 * Math.sin(3 * t + b.owner)
       }
       ripple.visible = b.afloat && !b.out
@@ -1860,7 +1859,7 @@ export function view(hole: Hole, index: number) {
       const ground = sim.shadowHeight(b),
         h = Math.max(0, b.y - ground - b.radius)
       shadow.position.set(b.x, ground + 0.043, b.z)
-      shadow.scale.setScalar(scale / (1 + h * 0.18))
+      shadow.scale.setScalar((scale * wide) / (1 + h * 0.18))
       shadow.material.uniforms.altitude.value =
         h + (b.afloat ? 2.9 : b.kind === 'beach' ? 0.65 : 0)
       tube.visible = b.float > 0 && !b.out

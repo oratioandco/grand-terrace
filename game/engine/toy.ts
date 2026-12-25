@@ -1,6 +1,7 @@
 import {
   profiles,
   feel,
+  breathe,
   minSnow,
   maxSnow,
   snowMass,
@@ -38,6 +39,8 @@ export type Ball = XZ & {
   zip?: number
   fill?: Fill
   fillShots?: number
+  // 1 is a full ball, 0 a flat one. It changes over time, never in one tick.
+  air: number
   perch?: number
 }
 export type Ability = 'hop' | 'pop' | 'float' | 'anchor' | 'gust'
@@ -84,6 +87,7 @@ export function ball(
     rest: 1,
     hop: false,
     power: false,
+    air: 1,
   }
 }
 // Changing size keeps the ball standing on the same spot.
@@ -414,6 +418,7 @@ export class Toy {
         body.setGravityScale(feel(b).gravity, true)
         this.fitted.set(b, { radius: b.radius, fill: b.fill })
       }
+      b.air = breathe(b.air, b.fill === 'flat', step)
       if (b.out) continue
       b.float = Math.max(0, b.float - step)
       const g = this.floor(b),
@@ -620,8 +625,12 @@ export class Toy {
     }
     if (!floating && b.y <= ground.y + R) {
       b.y = ground.y + R
+      // A ball that has lost its air lands dead on every surface.
       const bounce =
-        ground.type === 'stone' ? profile.bounce : material[ground.type][2]
+        ground.type === 'stone'
+          ? profile.bounce
+          : (material[ground.type][2] * profile.bounce) /
+            profiles[b.kind].bounce
       b.vy = !b.anchored && b.vy < -3 ? -b.vy * bounce : 0
       if (b.kind === 'beach' && b.vy > 1.5) this.event('thump', b, b.vy)
       b.anchored = false
