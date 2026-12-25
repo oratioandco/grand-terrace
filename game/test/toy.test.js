@@ -607,6 +607,38 @@ test('the ball never changes height in one tick at the water edge', () => {
   assert.ok(watch(480).wet)
   sim.dispose()
 })
+// The ball also drops low over the pool and then reaches the deck or the raft,
+// and leaves its floating line without a hop. Both used to snap it up by 5 to
+// 23 cm.
+test('no random shot from the tee steps the ball in height at the water, deck or raft', () => {
+  let seed = 7
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const tee = expanded[0].teePosition
+  let wet = 0
+  for (let n = 0; n < 60; n++) {
+    const sim = new Toy(expanded[0])
+    const b = ball([tee[0], 0.38, tee[2]], 0, false, 'beach')
+    sim.balls.push(b)
+    for (let i = 0; i < n * 37; i++) sim.advance()
+    for (let s = 0; s < 3; s++) {
+      launch(b, (rand() - 0.5) * 2.4 - 0.3, 0.3 + 0.7 * rand())
+      if (rand() < 0.4) sim.action(b, 'hop')
+      for (let t = 0; t < 1200 && b.rest < 0.25; t++) {
+        const p = { ...b }
+        sim.advance()
+        if (p.out || b.out || b.fill !== p.fill) continue
+        wet += !p.afloat && b.afloat
+        const slack = Math.max(Math.abs(p.vy), Math.abs(b.vy)) / 120 + 0.03
+        assert.ok(
+          Math.abs(b.y - p.y) <= slack,
+          `height stepped ${(b.y - p.y).toFixed(3)} m in shot ${n}.${s}, tick ${t}`,
+        )
+      }
+    }
+    sim.dispose()
+  }
+  assert.ok(wet > 20, 'the shots never reached the water')
+})
 test('the balloon cart lifts a beach ball, golf and brass balls just bounce', () => {
   const peak = {}
   for (const kind of ['beach', 'golf', 'brass']) {
