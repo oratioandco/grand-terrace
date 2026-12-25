@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Toy, ball, launch, step } from '../engine/toy.ts'
-import { profiles, roll, shape } from '../engine/balls.ts'
+import {
+  profiles,
+  roll,
+  shape,
+  deform,
+  softest,
+  drag,
+  deadness,
+  patch,
+  breathe,
+} from '../engine/balls.ts'
 import { Round } from '../modes/round.ts'
 import holes from '../holes.json' with { type: 'json' }
 function setup(index, pos) {
@@ -576,7 +586,7 @@ test('an agave punctures a beach ball for this shot and the next', () => {
 const full = profiles.beach.radius
 const open = { ...expanded[0], obstacles: [], solids: [], decor: [] }
 function puncture(b) {
-  Object.assign(b, { fill: 'flat', fillShots: 1, air: 0 })
+  Object.assign(b, { fill: 'flat', fillShots: 1, air: softest })
   return b
 }
 // What the renderer draws, in metres: width, height and the lowest point.
@@ -611,14 +621,14 @@ test('a punctured ball keeps its width and sags without a jump or sinking', () =
       Math.abs(b.y - last.y) <= Math.abs(last.vy) * step + 0.01,
       `height jumped at ${t}`,
     )
-    if (b.air > 0 && b.air < 1) sagging++
+    if (b.air > softest && b.air < 1) sagging++
     before = now
     last = { ...b }
   }
   assert.equal(b.fill, 'flat')
-  assert.equal(b.air, 0)
+  assert.equal(b.air, softest)
   assert.ok(sagging > 30, 'the air went out in ' + sagging + ' ticks')
-  assert.ok(before.height < 0.7 * 2 * full, 'visibly flat')
+  assert.ok(before.height < 0.75 * 2 * full, 'visibly soft')
   sim.dispose()
 })
 test('a flat ball is still there after its last shot and fills up gradually', () => {
@@ -628,7 +638,7 @@ test('a flat ball is still there after its last shot and fills up gradually', ()
   launch(b, 0, 0.3)
   assert.ok(still(sim, b))
   assert.equal(b.fill, 'flat')
-  assert.equal(b.air, 0)
+  assert.equal(b.air, softest)
   launch(b, 0, 0.3)
   assert.equal(b.fill, undefined)
   let before = outline(b),
@@ -641,7 +651,7 @@ test('a flat ball is still there after its last shot and fills up gradually', ()
     assert.ok(now.width >= 2 * full && now.height > 0.5 * 2 * full)
     assert.ok(Math.abs(now.height - before.height) < 0.01, `shape at ${t}`)
     assert.ok(now.bottom >= sim.floor(b).y - 1e-9)
-    if (b.air > 0 && b.air < 1) filling++
+    if (b.air > softest && b.air < 1) filling++
     before = now
   }
   assert.equal(b.air, 1)
@@ -782,7 +792,15 @@ test('the ball never changes height in one tick at the water edge', () => {
   launch(b, Math.PI / 2, 0.75)
   assert.ok(watch(240).deck, 'never stood on the deck again')
   // A hop from the deck that comes down in the water.
-  Object.assign(b, { x: -2, y: 0.38, z: 3, vx: 0, vy: 0, vz: 0, afloat: false })
+  Object.assign(b, {
+    x: -2,
+    y: 0.38,
+    z: 3,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    afloat: false,
+  })
   launch(b, -Math.PI / 2, 0.45)
   sim.action(b, 'hop')
   assert.ok(watch(480).wet)
@@ -961,4 +979,115 @@ test('the aim line keeps up with a walking guest while the aim stays still', () 
   assert.ok(guest.way !== undefined)
   assert.ok(lengths.size > 1, 'the guest crossed the line at some point')
   sim.dispose()
+})
+
+// Issue 15. A punctured ball used to be a squashed full one. A real one keeps
+// some air, lies on a flat patch, sags on top and creases along its seams, and
+// it drags and lands dead more the more air it has lost.
+test('a puncture leaves the ball partly inflated, not empty', () => {
+  let air = 1
+  for (let t = 0; t < 1200; t++) air = breathe(air, true, step)
+  assert.equal(air, softest)
+  assert.ok(softest > 0.2 && softest < 0.5)
+  for (let t = 0; t < 1200; t++) air = breathe(air, false, step)
+  assert.equal(air, 1)
+})
+// Sample the skin: every direction on the unit sphere, with a seam pattern.
+function skin(air, turn = 0) {
+  const out = []
+  for (let i = 0; i <= 40; i++)
+    for (let j = 0; j < 64; j++) {
+      const lat = (Math.PI * i) / 40,
+        lon = (2 * Math.PI * j) / 64,
+        dir = {
+          x: Math.sin(lat) * Math.cos(lon),
+          y: Math.cos(lat),
+          z: Math.sin(lat) * Math.sin(lon),
+        }
+      out.push({ dir, p: deform(air, dir, Math.cos(8 * (lon + turn))) })
+    }
+  return out
+}
+test('a full ball is drawn exactly as it is', () => {
+  for (const { dir, p } of skin(1)) assert.deepEqual(p, dir)
+})
+test('a soft ball has a flat patch, a sagging top and never bulges out', () => {
+  const pts = skin(softest),
+    low = Math.min(...pts.map(({ p }) => p.y))
+  assert.ok(Math.abs(low - (patch(softest) - 1)) < 1e-9, 'lowest point')
+  assert.ok(pts.filter(({ p }) => p.y === low).length > 100, 'a flat patch')
+  assert.ok(Math.max(...pts.map(({ p }) => p.y)) < 0.9, 'the top sags')
+  for (const { p } of pts)
+    assert.ok(Math.hypot(p.x, p.y, p.z) <= 1 + 1e-9, 'outside a full ball')
+  // The seams crease inward, in the middle of the ball more than at the poles.
+  const at = (lon, lat) =>
+    Math.hypot(
+      ...Object.values(
+        deform(
+          softest,
+          {
+            x: Math.sin(lat) * Math.cos(lon),
+            y: Math.cos(lat),
+            z: Math.sin(lat) * Math.sin(lon),
+          },
+          Math.cos(8 * lon),
+        ),
+      ),
+    )
+  assert.ok(at(0, Math.PI / 2) < at(Math.PI / 8, Math.PI / 2) - 0.05)
+  assert.ok(
+    at(Math.PI / 8, 0.1) - at(0, 0.1) <
+      at(Math.PI / 8, Math.PI / 2) - at(0, Math.PI / 2),
+  )
+  // The creases follow the skin: turn it and they move, the patch does not.
+  const turned = skin(softest, 0.2)
+  assert.ok(turned.some(({ p }, i) => Math.abs(p.x - pts[i].p.x) > 0.01))
+  assert.equal(Math.min(...turned.map(({ p }) => p.y)), low)
+})
+test('the skin changes smoothly while the air goes out', () => {
+  let before = skin(1),
+    worst = 0
+  for (let air = 1; air >= softest - 1e-9; air -= 1 / 120 / 0.6) {
+    const now = skin(Math.max(air, softest))
+    now.forEach(({ p }, i) => {
+      const q = before[i].p
+      worst = Math.max(worst, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z))
+    })
+    before = now
+  }
+  // One tick may move a point by about a centimetre of a 38 cm radius.
+  assert.ok(worst < 0.03, 'a point moved ' + worst + ' of a radius in a tick')
+})
+test('drag and landing follow the air, with no step', () => {
+  assert.equal(drag(1), 1)
+  assert.equal(deadness(1), 1)
+  let a = 1
+  for (let air = 1; air > softest; air -= 0.01) {
+    assert.ok(drag(air) >= drag(air + 0.01) - 1e-9)
+    assert.ok(deadness(air) <= deadness(air + 0.01) + 1e-9)
+    assert.ok(Math.abs(drag(air) - drag(air + 0.01)) < 0.03)
+    a = air
+  }
+  assert.ok(drag(softest) > 1.5 && deadness(softest) < 0.5)
+  // A ball dropped half way through the leak lands between full and flat.
+  const peak = (air) => {
+    const sim = new Toy(open),
+      b = ball([-4, 2.5, 4], 0, false, 'beach')
+    sim.balls.push(b)
+    Object.assign(b, { fill: 'flat', fillShots: 2, air })
+    b.y = 2.5
+    let apex = 0,
+      landed = false
+    for (let t = 0; t < 400; t++) {
+      const falling = b.vy < 0
+      sim.advance()
+      b.air = air
+      if (falling && b.vy >= 0) landed = true
+      if (landed) apex = Math.max(apex, b.y - full)
+    }
+    sim.dispose()
+    return apex
+  }
+  const [hi, mid, lo] = [peak(1), peak(0.65), peak(softest)]
+  assert.ok(hi > mid && mid > lo, `rebound ${hi} ${mid} ${lo}`)
 })

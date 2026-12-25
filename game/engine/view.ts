@@ -7,7 +7,7 @@ import { pool, type Wake } from './pool.ts'
 import { breeze } from './breeze.ts'
 import { stroller, swimmer, sunbather } from './guests.ts'
 import { raftSpeed, type Ball, type Toy } from './toy.ts'
-import { roll, shape } from './balls.ts'
+import { deform, patch, roll, shape, slack } from './balls.ts'
 import { bounds, type Hole, type Point } from './course.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -1632,7 +1632,51 @@ export function view(hole: Hole, index: number) {
       b.jack ? gold : b.kind === 'snow' ? stripes[b.owner] : ivory,
       true,
     )
-    return { g, shadow, tube, halo, sphere, previous, ripple, turn: 0 }
+    // The skin as it is when full, so a soft ball can be drawn from it.
+    const rest = geo.attributes.position.array.slice() as Float32Array
+    return {
+      g,
+      shadow,
+      tube,
+      halo,
+      sphere,
+      previous,
+      ripple,
+      turn: 0,
+      rest,
+      soft: 0,
+    }
+  }
+  // Bends the skin of a soft beach ball: a flat patch underneath, a sagging
+  // top and creases along the seams. The creases belong to the skin and turn
+  // with it, the patch and the sag stay where gravity puts them.
+  const turned = new T.Quaternion(),
+    point = new T.Vector3()
+  function softSkin(
+    part: ReturnType<typeof makeBall>,
+    air: number,
+    soft: number,
+  ) {
+    const { sphere, rest } = part,
+      position = sphere.geometry.attributes.position,
+      radius = sphere.geometry.parameters.radius
+    turned.copy(sphere.quaternion)
+    for (let i = 0; i < position.count; i++) {
+      point.set(rest[3 * i], rest[3 * i + 1], rest[3 * i + 2])
+      const reach = point.length() / radius
+      point.normalize()
+      // Seams sit every 45 degrees round the axis of the skin.
+      const fold = Math.cos(8 * Math.atan2(point.z, point.x))
+      point.applyQuaternion(turned)
+      const out = deform(soft > 0 ? air : 1, point, fold)
+      point
+        .set(out.x, out.y, out.z)
+        .applyQuaternion(turned.clone().invert())
+        .multiplyScalar(radius)
+      position.setXYZ(i, point.x, point.y, point.z)
+    }
+    position.needsUpdate = true
+    sphere.geometry.computeVertexNormals()
   }
   let drawn = 0
   let framing: Frame
@@ -1846,7 +1890,13 @@ export function view(hole: Hole, index: number) {
       // The squash stays upright while the skin turns inside it.
       const { wide, tall } = shape(b.air, part.turn)
       g.scale.set(wide, tall, wide)
-      g.position.y -= b.radius * (1 - tall)
+      g.position.y -= b.radius * (1 - tall * (1 - patch(b.air)))
+      if (b.kind === 'beach') {
+        const soft = slack(b.air)
+        // Only redraw the skin when the air or the turn has changed it.
+        if (soft > 0 || part.soft > 0) softSkin(part, b.air, soft)
+        part.soft = soft
+      }
       if (b.fill === 'helium') {
         g.scale.multiplyScalar(1.14)
         g.position.y += 0.1 + 0.05 * Math.sin(3 * t + b.owner)

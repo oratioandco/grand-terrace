@@ -2,6 +2,8 @@ import {
   profiles,
   feel,
   breathe,
+  drag as softDrag,
+  deadness,
   minSnow,
   maxSnow,
   snowMass,
@@ -440,7 +442,7 @@ export class Toy {
             g.type === 'water' && b.kind === 'beach'
               ? [1.32, 0.82]
               : material[g.type],
-          heavy = b.fill === 'flat' ? 1.9 : 1,
+          heavy = softDrag(b.air),
           v = speed(b)
         const k =
           v < 0.12 ? 0 : Math.max(0, 1 - step * heavy * (drag + friction / v))
@@ -646,11 +648,15 @@ export class Toy {
     if (!floating && b.y <= ground.y + R) {
       b.y = ground.y + R
       // A ball that has lost its air lands dead on every surface.
-      const bounce =
-        ground.type === 'stone'
-          ? profile.bounce
-          : (material[ground.type][2] * profile.bounce) /
-            profiles[b.kind].bounce
+      // It follows the air, so the ball goes dead as it hisses out.
+      const own =
+          b.fill === 'flat'
+            ? profiles[b.kind].bounce * deadness(b.air)
+            : profile.bounce,
+        bounce =
+          ground.type === 'stone'
+            ? own
+            : (material[ground.type][2] * own) / profiles[b.kind].bounce
       b.vy = !b.anchored && b.vy < -3 ? -b.vy * bounce : 0
       if (b.kind === 'beach' && b.vy > 1.5) this.event('thump', b, b.vy)
       b.anchored = false
